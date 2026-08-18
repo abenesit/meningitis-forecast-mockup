@@ -18,14 +18,19 @@ python3 -m http.server 8000
    branche `main`, dossier `/ (root)`.
 3. L'app est servie sur `https://<user>.github.io/meningitis-forecast-mockup/`.
 
-## Deux builds de la même app
+## Trois builds de la même app
 | build | moteur | fonds de carte | URL |
 |---|---|---|---|
 | `index.html` | **MapLibre GL** (open-source) | Carto light/streets + Mapbox raster | `/` |
 | `mapbox/index.html` | **Mapbox GL JS v3** | mapbox:// natifs (light/streets/satellite) | `/mapbox/` |
+| `arcgis/index.html` + `app.js` | **ArcGIS Maps SDK for JS 4.30** | Esri gray/streets/imagery + OSM (sans clé API) | `/arcgis/` |
 
-Les deux partagent `data/` et `js/seir.js` (une seule source de vérité pour
+Tous partagent `data/` et `js/seir.js` (une seule source de vérité pour
 les fixtures et le solveur). Fonctionnalités identiques (3 onglets).
+Spécificités ArcGIS : FeatureLayer client-side + renderers (class-breaks /
+unique-value / visual variables), hover/clic via hitTest, mise à jour scénario
+par applyEdits ; les couches persistent au changement de fond (pas de
+rechargement de style comme en GL).
 
 ## Structure
 ```
