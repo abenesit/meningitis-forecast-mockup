@@ -25,8 +25,11 @@ python3 -m http.server 8000
 | `mapbox/index.html` | **Mapbox GL JS v3** | mapbox:// natifs (light/streets/satellite) | `/mapbox/` |
 | `arcgis/index.html` + `app.js` | **ArcGIS Maps SDK for JS 4.30** | Esri gray/streets/imagery + OSM (sans clé API) | `/arcgis/` |
 
-Tous partagent `data/` et `js/seir.js` (une seule source de vérité pour
-les fixtures et le solveur). Fonctionnalités identiques (3 onglets).
+Tous partagent `data/`, `js/seir.js` et `js/i18n.js` (une seule source de
+vérité pour les fixtures, le solveur et les traductions). Fonctionnalités
+identiques : 3 onglets, couches limites admin cochables (adm0 pays / adm1
+États, dissoutes du GDB par `pipeline/make_admin_boundaries.py`), interface
+**EN/FR** commutable (persistée en localStorage).
 Spécificités ArcGIS : FeatureLayer client-side + renderers (class-breaks /
 unique-value / visual variables), hover/clic via hitTest, mise à jour scénario
 par applyEdits ; les couches persistent au changement de fond (pas de
@@ -84,5 +87,11 @@ Nécessite `node` sur le PATH et `scipy`.
       (driver dominant nommé + les 5 parts triées, mini-barres colorées) —
       la carte répond « qu'est-ce qui domine ? », le popup « la compétition
       était-elle serrée ? ».
+- [x] v0.8 : couches limites administratives adm0 (pays) / adm1 (37 États),
+      dissoutes du parquet AFRO GDB (`pipeline/make_admin_boundaries.py`,
+      shapely, simplification ~100 m), cochables dans les 3 builds, nom de
+      l'État au survol (priorité au tooltip LGA dans Kano) ;
+      internationalisation EN/FR complète (`js/i18n.js` partagé — panneaux,
+      légendes, popups, tooltips, disclaimers OMS).
 - [ ] Extension multi-États (TopoJSON + simplification au-delà de ~300 LGAs)
 - [ ] Valider les seuils 0.2/0.4/0.6/0.8 avec la convention NCDC/WHO définitive

@@ -7,6 +7,7 @@
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="js/seir.js"></script>
+<script src="js/i18n.js"></script>
 <style>
   :root{
     --navy:#00205C; --blue:#009ADE; --grey50:#828282; --grey10:#E6E7E8;
@@ -95,6 +96,11 @@
   .fi-bar{height:4px;background:var(--grey10);border-radius:2px;overflow:hidden;margin:1px 0 4px}
   .fi-bar>div{height:100%}
   .fi-row{display:flex;justify-content:space-between;color:#333}
+  .chk{display:flex;align-items:center;gap:3px;font-size:12px;color:#333;cursor:pointer}
+  #langSel{display:inline-flex;gap:2px}
+  button.lang{background:#fff;color:var(--navy);border:1px solid var(--grey50);
+              padding:2px 7px;font-size:11px;border-radius:3px}
+  button.lang.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 </style>
 </head>
 <body>
@@ -103,11 +109,11 @@
 <div id="errBanner" class="panel"></div>
 
 <div id="title" class="panel">
-  <h1>Meningitis outbreak forecast — Kano State pilot</h1>
-  <div class="sub">4-week LGA-level predicted risk · <b>synthetic mockup data</b> ·
-       run <span id="runDate">…</span></div>
+  <h1 id="appTitle">Meningitis outbreak forecast — Kano State pilot</h1>
+  <div class="sub"><span id="subLead">4-week LGA-level predicted risk</span> · <b id="subSynth">synthetic mockup data</b> ·
+       <span id="subRun">run</span> <span id="runDate">…</span></div>
   <div class="row">
-    <label>Base map:
+    <label><span id="lblBase">Base map:</span>
       <select id="baseSel" aria-label="Base map">
         <option value="positron" selected>Carto light (OSM)</option>
         <option value="voyager">Carto streets (OSM)</option>
@@ -119,6 +125,9 @@
     <input id="searchBox" list="lgaList" placeholder="Search LGA…" aria-label="Search LGA">
     <datalist id="lgaList"></datalist>
     <button class="sm" id="resetView" title="Zoom back to all LGAs and clear selection">Reset view</button>
+    <label class="chk"><input type="checkbox" id="chkAdm1" checked><span id="lblAdm1">States</span></label>
+    <label class="chk"><input type="checkbox" id="chkAdm0" checked><span id="lblAdm0">Country</span></label>
+    <span id="langSel"><button class="lang on" data-lang="en">EN</button><button class="lang" data-lang="fr">FR</button></span>
   </div>
   <div id="tabs">
     <button class="tab on" data-tab="forecast">Operational Forecast</button>
@@ -138,40 +147,40 @@
 </div>
 
 <div id="scenario" class="panel" style="display:none">
-  <h2>Scenario Lab — β drivers</h2>
+  <h2 id="scTitle">Scenario Lab — β drivers</h2>
   <div class="sc-presets">
     <button class="sm" data-preset="dust" title="dust +1, humidity −0.5">Harmattan dust</button>
     <button class="sm" data-preset="vacc" title="vaccination boost +40 pts">Vaccination +40</button>
     <button class="sm" data-preset="conflict" title="conflict severe + border closure">Conflict</button>
     <button class="sm" id="scReset">Reset</button>
   </div>
-  <div class="sc-row"><label>Dust</label>
+  <div class="sc-row"><label id="lblDust">Dust</label>
     <input type="range" id="scDust" min="-1" max="1" step="0.05" value="0"><span class="val" id="scDustV">0.00</span></div>
-  <div class="sc-row"><label>Temperature</label>
+  <div class="sc-row"><label id="lblTemp">Temperature</label>
     <input type="range" id="scTemp" min="-1" max="1" step="0.05" value="0"><span class="val" id="scTempV">0.00</span></div>
-  <div class="sc-row"><label>Humidity</label>
+  <div class="sc-row"><label id="lblHum">Humidity</label>
     <input type="range" id="scHum" min="-1" max="1" step="0.05" value="0"><span class="val" id="scHumV">0.00</span></div>
-  <div class="sc-row"><label>Urbanization</label>
+  <div class="sc-row"><label id="lblUrb">Urbanization</label>
     <input type="range" id="scUrb" min="-1" max="1" step="0.05" value="0"><span class="val" id="scUrbV">0.00</span></div>
-  <div class="sc-row"><label>Vaccination</label>
+  <div class="sc-row"><label id="lblVacc">Vaccination</label>
     <input type="range" id="scVacc" min="0" max="40" step="1" value="0"><span class="val" id="scVaccV">+0 pts</span></div>
-  <div class="sc-row"><label>Conflict</label>
+  <div class="sc-row"><label id="lblConf">Conflict</label>
     <select id="scConflict">
       <option value="none" selected>none</option><option value="low">low</option>
       <option value="moderate">moderate</option><option value="severe">severe</option>
     </select>
     <label style="flex:0 0 auto;display:flex;align-items:center;gap:3px">
-      <input type="checkbox" id="scBorder">border closure</label></div>
-  <div class="sc-kpi"><span>β multiplier (live)</span><b id="betaOut">× 1.00</b></div>
-  <div class="sc-kpi"><span>Δ cumulative cases, 28 d</span><b id="deltaOut">+0.0%</b></div>
-  <div class="sc-row"><label>Focus</label>
+      <input type="checkbox" id="scBorder"><span id="lblBorder">border closure</span></label></div>
+  <div class="sc-kpi"><span id="kpiBeta">β multiplier (live)</span><b id="betaOut">× 1.00</b></div>
+  <div class="sc-kpi"><span id="kpiDelta">Δ cumulative cases, 28 d</span><b id="deltaOut">+0.0%</b></div>
+  <div class="sc-row"><label id="lblFocusSc">Focus</label>
     <select id="focusSel"><option value="__total__">Kano State — total</option></select></div>
   <svg id="chartI" width="302" height="150" role="img" aria-label="Infectious I(t), baseline vs scenario"></svg>
   <svg id="chartB" width="302" height="72" role="img" aria-label="beta(t), baseline vs scenario"></svg>
-  <div class="ch-cap"><span style="color:#828282">– –</span> baseline ·
+  <div class="ch-cap" id="scCap"><span style="color:#828282">– –</span> baseline ·
     <span style="color:#009ADE;font-weight:700">—</span> scenario · top: I(t) 28 d · bottom: β(t)
     <span id="perfOut" style="float:right;color:#828282"></span></div>
-  <div class="sc-note"><b>Illustrative coefficients</b> (+0.30 dust, +0.10 temperature,
+  <div class="sc-note" id="scNote"><b>Illustrative coefficients</b> (+0.30 dust, +0.10 temperature,
     −0.15 humidity, +0.08 urbanization, conflict ≤ +0.25, border −0.05) —
     <b>not calibrated</b>. Mechanics ready for ST-GNN/SHAP-derived values.
     SEIR RK4 (dt 0.25 d) validated vs scipy solve_ivp, max rel. error 1.4×10⁻⁷
@@ -179,8 +188,8 @@
 </div>
 
 <div id="insights" class="panel" style="display:none">
-  <h2>Model Insights — risk drivers (SHAP)</h2>
-  <div class="sc-row"><label>Focus</label>
+  <h2 id="insTitle">Model Insights — risk drivers (SHAP)</h2>
+  <div class="sc-row"><label id="lblFocusIns">Focus</label>
     <select id="insFocusSel"><option value="__total__">Kano State — average</option></select></div>
   <div class="sc-presets" id="domChips">
     <button class="sm on" data-dom="">Dominant driver</button>
@@ -191,7 +200,7 @@
   <svg id="chartBeta" width="302" height="108" role="img"
        aria-label="Seasonal transmission rate beta(t) over 28 days"></svg>
   <div class="ch-cap" id="betaCap"></div>
-  <div class="sc-note"><b>Synthetic SHAP fixtures</b> — normalised (sum = 1) per LGA,
+  <div class="sc-note" id="insNote"><b>Synthetic SHAP fixtures</b> — normalised (sum = 1) per LGA,
     5 domains. Map: pick a domain chip to see its share per LGA, or “Dominant driver”
     for the leading domain per LGA. Diamonds ◆ on the bars mark the Kano State average.
     β(t) = β₀(1 + amp·cos(2π(doy − peak)/365)) from seir_params_kano.json.</div>
@@ -211,7 +220,7 @@
 
 <div id="legend" class="panel">
   <div id="legRisk">
-    <h2>Predicted risk — <span id="legWeek">week t+1</span><span id="legScen"
+    <h2><span id="legRiskT">Predicted risk</span> — <span id="legWeek">week t+1</span><span id="legScen"
         style="display:none;color:#009ADE"> · scenario</span></h2>
     <div id="legendRows"></div>
   </div>
@@ -219,14 +228,11 @@
     <h2 id="legInsTitle">Dominant model driver (SHAP)</h2>
     <div id="legInsRows"></div>
   </div>
-  <div class="lg-row"><span class="lg-sw" style="background:var(--grey10)"></span><span>No data</span></div>
+  <div class="lg-row"><span class="lg-sw" style="background:var(--grey10)"></span><span id="lblNoData">No data</span></div>
 </div>
 
 <div id="disclaimer">
-  The boundaries and names shown and the designations used on this map do not imply
-  the expression of any opinion whatsoever on the part of the World Health Organization
-  concerning the legal status of any country, territory, city or area or of its
-  authorities, or concerning the delimitation of its frontiers or boundaries.
+  <span id="discWho"></span>
   — Boundaries: WHO AFRO GDB (update with ISDR boundaries). Forecast values: synthetic fixtures.
   Base map © OpenStreetMap contributors © CARTO.Nesit Abedje
 </div>
@@ -265,7 +271,7 @@ const legLabels = BLUES.map((_,i)=>{
 });
 // explicit direction cue so the reader never has to infer which end means more risk
 legendRows.insertAdjacentHTML("beforeend",
-  `<div class="lg-dir"><span>lower risk</span><span class="lg-arrow">→</span><span>higher risk</span></div>
+  `<div class="lg-dir"><span id="lgLow">lower risk</span><span class="lg-arrow">→</span><span id="lgHigh">higher risk</span></div>
    <div class="lg-ramp" style="background:linear-gradient(to right,${BLUES.join(",")})"></div>`);
 legLabels.forEach((l,i)=>{
   legendRows.insertAdjacentHTML("beforeend",
@@ -306,6 +312,8 @@ map.addControl(new maplibregl.AttributionControl({compact:true}), "top-right");
 let GJ = null, FI = {};
 let FULL_BOUNDS = null;   // extent of all LGAs, for the Reset view button
 let MASK = null;          // world polygon with LGA holes — dims outside Kano
+let ADM0 = null, ADM1 = null;   // admin overlays (country / states)
+const BND = { adm0:true, adm1:true };
 let SEL_UID = "";         // persistently selected LGA
 const BBOX = {};    // lga_uid -> [[minx,miny],[maxx,maxy]]
 const BYNAME = {};  // lower-case lga_name -> feature
@@ -326,6 +334,7 @@ const DOM_LABEL = { climate:"Climate", conflict:"Conflict",
 // not magnitude — similar perceived lightness, moderate saturation, no red+green pair.
 const DOM_COLOR = { climate:"#4477AA", conflict:"#EE7733", vaccination_coverage:"#44AA99",
                     epi_history:"#AA4499", population_density:"#997700" };
+const domLabel = d => t("dom_" + d);
 const INS = { active:false, focus:"__total__", domain:"" };  // domain "" = dominant-driver map
 let FI_AVG = null;   // state-average SHAP share per domain
 
@@ -359,6 +368,24 @@ function addDataLayers(){
   map.addLayer({ id:"lga-sel", type:"line", source:"lga",    // persistent selection
     paint:{ "line-color":"#00205C", "line-width": 3 },
     filter:["==", ["get","lga_uid"], ""]}, before);
+  addBoundaryLayers(before);
+}
+function addBoundaryLayers(before){
+  if (ADM1 && !map.getSource("adm1")){
+    map.addSource("adm1", { type:"geojson", data: ADM1 });
+    map.addLayer({ id:"adm1-line", type:"line", source:"adm1",
+      layout:{ visibility: BND.adm1 ? "visible" : "none" },
+      paint:{ "line-color":"#5C6B78", "line-width": 1.1 }}, before);
+    map.addLayer({ id:"adm1-fill", type:"fill", source:"adm1",   // invisible hover target
+      layout:{ visibility: BND.adm1 ? "visible" : "none" },
+      paint:{ "fill-color":"#000000", "fill-opacity": 0 }}, before);
+  }
+  if (ADM0 && !map.getSource("adm0")){
+    map.addSource("adm0", { type:"geojson", data: ADM0 });
+    map.addLayer({ id:"adm0-line", type:"line", source:"adm0",
+      layout:{ visibility: BND.adm0 ? "visible" : "none" },
+      paint:{ "line-color":"#2E3A45", "line-width": 2 }}, before);
+  }
 }
 function quietBasemap(){   // fade basemap labels so Kano data stays the focus
   try {
@@ -383,12 +410,15 @@ function featureBbox(f){
 
 async function loadData(){
   try {
-    const [gj, fi, sp] = await Promise.all([
+    const [gj, fi, sp, adm0, adm1] = await Promise.all([
       fetch("data/lga_forecast_kano.geojson").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
       fetch("data/feature_importance_kano.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
       fetch("data/seir_params_kano.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch("data/adm0_nigeria.geojson").then(r => r.ok ? r.json() : null),
+      fetch("data/adm1_nigeria_states.geojson").then(r => r.ok ? r.json() : null),
     ]);
     GJ = gj; FI = fi.lgas || {}; SP = sp;
+    ADM0 = adm0; ADM1 = adm1;
     START_DOY = doyOf(sp.run_date || gj.run_date);
     // baseline SEIR for the 44 LGAs, computed once (β factor 1, no boost)
     for (const uid in SP.lgas) BASE[uid] = SEIR.simulate(SP.lgas[uid], {startDoy: START_DOY});
@@ -475,19 +505,19 @@ function showLgaPopup(p, lngLat){
   let drivers = "<i>n/a</i>", domLine = "";
   if (fi){
     const rows = DOMAINS.map(d => [d, fi[d] || 0]).sort((a,b) => b[1]-a[1]);
-    domLine = `<div style="margin:2px 0 4px">Dominant driver:
-      <b style="color:${DOM_COLOR[rows[0][0]]}">${DOM_LABEL[rows[0][0]]}</b></div>`;
+    domLine = `<div style="margin:2px 0 4px">${t("domDriver")}
+      <b style="color:${DOM_COLOR[rows[0][0]]}">${domLabel(rows[0][0])}</b></div>`;
     drivers = rows.map(([k,v]) =>
-      `<div class="fi-row"><span>${DOM_LABEL[k]}</span><span><b>${(v*100).toFixed(0)}%</b></span></div>
+      `<div class="fi-row"><span>${domLabel(k)}</span><span><b>${(v*100).toFixed(0)}%</b></span></div>
        <div class="fi-bar"><div style="width:${Math.round(v*100)}%;background:${DOM_COLOR[k]}"></div></div>`
     ).join("");
   }
   new maplibregl.Popup({offset:8}).setLngLat(lngLat).setHTML(
     `<h3>${p.lga_name}</h3>
-     <div style="color:#4e4e4e">pop. ${(+p.population).toLocaleString()} ·
+     <div style="color:#4e4e4e">${t("pop")} ${(+p.population).toLocaleString()} ·
           IDSR ${p.idsr_code}</div>
-     <div style="margin-top:6px"><b>Predicted risk</b> (Δ vs previous week)</div>${bars}
-     <div style="margin-top:4px"><b>Model drivers (SHAP)</b></div>${domLine}${drivers}`).addTo(map);
+     <div style="margin-top:6px"><b>${t("popRisk")}</b> ${t("popRiskD")}</div>${bars}
+     <div style="margin-top:4px"><b>${t("popDrivers")}</b></div>${domLine}${drivers}`).addTo(map);
 }
 
 // ---- risk ranking panel ----
@@ -501,7 +531,7 @@ function deltaArrow(p, w){   // change vs the previous forecast week
 function renderRanking(){
   if (!GJ) return;
   const w = cur();
-  document.getElementById("rankTitle").textContent = `Top LGAs — week t+${w}`;
+  document.getElementById("rankTitle").textContent = `${t("topLgas")} — ${t("week")} t+${w}`;
   const rows = GJ.features
     .map(f => f.properties)
     .sort((a,b) => (+b["risk_t"+w]) - (+a["risk_t"+w]));
@@ -538,6 +568,16 @@ searchBox.addEventListener("focus", e=> e.target.select());
 
 // ---- reset view ----
 document.getElementById("resetView").addEventListener("click", resetView);
+
+// ---- admin boundary toggles ----
+[["chkAdm0",["adm0-line"],"adm0"],["chkAdm1",["adm1-line","adm1-fill"],"adm1"]].forEach(([cb, lyrs, k]) => {
+  document.getElementById(cb).addEventListener("change", e => {
+    BND[k] = e.target.checked;
+    lyrs.forEach(lyr => {
+      if (map.getLayer(lyr)) map.setLayoutProperty(lyr, "visibility", BND[k] ? "visible" : "none");
+    });
+  });
+});
 
 // ---- exports ----
 function buildCsv(){
@@ -581,16 +621,16 @@ map.on("load", () => {
         .sort((a,b) => b[1]-a[1]);
       const dom = rows[0][0];
       html = `<b>${p.lga_name}</b><br>
-        Dominant driver: <b style="color:${DOM_COLOR[dom]}">${DOM_LABEL[dom]}</b>` +
+        ${t("domDriver")} <b style="color:${DOM_COLOR[dom]}">${domLabel(dom)}</b>` +
         rows.map(([d,v]) =>
-          `<br><span style="color:${DOM_COLOR[d]}">■</span> ${DOM_LABEL[d]}
+          `<br><span style="color:${DOM_COLOR[d]}">■</span> ${domLabel(d)}
            <b>${(v*100).toFixed(0)}%</b>`).join("");
     } else {
       const w = cur(), base = +p["risk_t"+w];
       const body = SCEN.active && RATIO[p.lga_uid]
-        ? `scenario: <b>${adjRisk(p, w).toFixed(2)}</b> · baseline ${base.toFixed(2)}`
+        ? `${t("tipScen")} <b>${adjRisk(p, w).toFixed(2)}</b> · ${t("tipBase")} ${base.toFixed(2)}`
         : `<b>${base.toFixed(2)}</b> (${p["risk_class_t4"]} at t+4)`;
-      html = `<b>${p.lga_name}</b><br>Week t+${w}: ${body}`;
+      html = `<b>${p.lga_name}</b><br>${t("weekCap")} t+${w}: ${body}`;
     }
     tip.setLngLat(e.lngLat).setHTML(html).addTo(map);
   });
@@ -599,6 +639,14 @@ map.on("load", () => {
     highlight("");
     tip.remove();
   });
+  // state name on hover (adm1) — LGA tooltip takes priority inside Kano
+  map.on("mousemove", "adm1-fill", e => {
+    if (map.queryRenderedFeatures(e.point, {layers:["lga-fill"]}).length) return;
+    tip.setLngLat(e.lngLat)
+       .setHTML(`<b>${e.features[0].properties.adm1_name}</b>`)
+       .addTo(map);
+  });
+  map.on("mouseleave", "adm1-fill", () => tip.remove());
   map.on("click", "lga-fill", e => {
     const p = e.features[0].properties;
     selectLga(p.lga_uid);   // map click selects too — ranking row follows
@@ -618,6 +666,7 @@ map.on("load", () => {
   wireControls();
   wireScenario();
   wireInsights();
+  initI18n();
 });
 
 map.on("error", e => {
@@ -850,13 +899,13 @@ function renderInsLegend(){
   const rows = document.getElementById("legInsRows");
   const title = document.getElementById("legInsTitle");
   if (!INS.domain){
-    title.textContent = "Dominant model driver (SHAP)";
+    title.textContent = t("domLegend");
     rows.innerHTML = DOMAINS.map(d =>
       `<div class="lg-row"><span class="lg-sw" style="background:${DOM_COLOR[d]}"></span>
-       <span>${DOM_LABEL[d]}</span></div>`).join("");
+       <span>${domLabel(d)}</span></div>`).join("");
   } else {
     const hi = Math.max(0.05, maxShare(INS.domain));
-    title.textContent = `SHAP share — ${DOM_LABEL[INS.domain]}`;
+    title.textContent = `${t("shareLegend")} — ${domLabel(INS.domain)}`;
     rows.innerHTML =
       `<div class="lg-grad" style="background:linear-gradient(to right,#DDEFF9,#045B81)"></div>
        <div class="lg-gradlab"><span>0%</span><span>${(hi*100).toFixed(0)}%</span></div>`;
@@ -875,7 +924,7 @@ function drawFIChart(){
   order.forEach((d,i) => {
     const y = 6 + i*rowH, v = sh[d] || 0;
     g += `<text x="${mL-6}" y="${y+barH-3}" text-anchor="end" font-size="10"
-          fill="#333">${DOM_LABEL[d]}</text>
+          fill="#333">${domLabel(d)}</text>
           <rect x="${mL}" y="${y}" width="${(X(v)-mL).toFixed(1)}" height="${barH}"
           fill="${DOM_COLOR[d]}" opacity="0.85" rx="2"/>
           <text x="${(X(v)+4).toFixed(1)}" y="${y+barH-3}" font-size="10" font-weight="700"
@@ -887,15 +936,15 @@ function drawFIChart(){
     }
   });
   el.innerHTML = g;
-  const name = isLga ? SP.lgas[INS.focus].lga_name : "Kano State";
+  const name = isLga ? SP.lgas[INS.focus].lga_name : t("kanoState");
   document.getElementById("fiCap").innerHTML = isLga
-    ? `<b>${name}</b> SHAP shares · ◆ = state average`
-    : `<b>${name}</b> — average SHAP share across the 44 LGAs`;
+    ? `<b>${name}</b> ${t("fiCapShares")}`
+    : `<b>${name}</b> — ${t("fiCapAvg")}`;
 }
 function drawBetaChart(){
   const el = document.getElementById("chartBeta");
   const uids = INS.focus === "__total__" ? Object.keys(SP.lgas) : [INS.focus];
-  const t = BASE[uids[0]].t, n = t.length;
+  const ts = BASE[uids[0]].t, n = ts.length;
   const B = new Array(n).fill(0);
   let pop = 0;
   uids.forEach(u => { const w = SP.lgas[u].population; pop += w;
@@ -909,14 +958,14 @@ function drawBetaChart(){
     for (let i = 0; i < n; i++) SB[i] /= sp2;
     series.unshift({y:SB, color:"#828282", dash:"4 3", width:1.4});
   }
-  svgChart(el, t, series, {zero:false, xAxis:true, noBand:true});
+  svgChart(el, ts, series, {zero:false, xAxis:true, noBand:true});
   if (INS.focus === "__total__"){
     document.getElementById("betaCap").innerHTML =
-      `<b>β(t)</b> next 28 d — population-weighted state mean (harmattan forcing)`;
+      `<b>β(t)</b> ${t("betaCapTotal")}`;
   } else {
     const p = SP.lgas[INS.focus];
     document.getElementById("betaCap").innerHTML =
-      `<b>β(t)</b> ${p.lga_name} (blue) vs state mean (dashed) · β₀ ${p.beta0.toFixed(2)},
+      `<b>β(t)</b> ${p.lga_name} ${t("betaCapLga")} · β₀ ${p.beta0.toFixed(2)},
        amp ${p.amp.toFixed(2)}, peak doy ${p.peak_doy} · R₀ ≈ β₀/γ = ${(p.beta0/p.gamma).toFixed(1)}`;
   }
 }
@@ -934,7 +983,7 @@ function wireInsights(){
   const chips = document.getElementById("domChips");
   DOMAINS.forEach(d => chips.insertAdjacentHTML("beforeend",
     `<button class="sm" data-dom="${d}"
-     style="border-color:${DOM_COLOR[d]}">${DOM_LABEL[d].replace("Vaccination coverage","Vaccination").replace("Population density","Pop. density")}</button>`));
+     style="border-color:${DOM_COLOR[d]}">${t("domShort_" + d)}</button>`));
   chips.addEventListener("click", e => {
     const b = e.target.closest("button[data-dom]");
     if (!b) return;
@@ -955,8 +1004,8 @@ let timer = null;
 
 function setWeek(w){
   slider.value = w;
-  label.textContent = `Forecast: week t+${w}`;
-  document.getElementById("legWeek").textContent = `week t+${w}`;
+  label.textContent = `${t("forecast")} t+${w}`;
+  document.getElementById("legWeek").textContent = `${t("week")} t+${w}`;
   document.querySelectorAll("#ticks span").forEach(s =>
     s.classList.toggle("on", +s.dataset.w === +w));
   if (map.getLayer && map.getLayer("lga-fill"))
@@ -970,12 +1019,18 @@ function wireControls(){
     if (e.target.dataset.w) setWeek(+e.target.dataset.w);
   });
   playBtn.addEventListener("click", () => {
-    if (timer){ clearInterval(timer); timer=null; playBtn.textContent="▶ Play"; return; }
-    playBtn.textContent = "⏸ Stop";
+    if (timer){ clearInterval(timer); timer=null; playBtn.textContent=t("play"); return; }
+    playBtn.textContent = t("stop");
     timer = setInterval(() => setWeek(cur() % 4 + 1), 1200);
   });
   setWeek(1);
 }
+window.onLangChange = () => {
+  playBtn.textContent = timer ? t("stop") : t("play");
+  setWeek(cur());
+  if (SCEN.active) drawCharts();
+  if (INS.active) renderInsights();
+};
 </script>
 </body>
 </html>

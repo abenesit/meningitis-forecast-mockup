@@ -15,6 +15,7 @@ const DOM_LABEL = { climate:"Climate", conflict:"Conflict",
                     epi_history:"Epi history", population_density:"Population density" };
 const DOM_COLOR = { climate:"#4477AA", conflict:"#EE7733", vaccination_coverage:"#44AA99",
                     epi_history:"#AA4499", population_density:"#997700" };
+const domLabel = d => t("dom_" + d);
 
 // ---- state ----
 let GJ = null, FI = {}, SP = null, START_DOY = 0, FI_AVG = null;
@@ -51,7 +52,7 @@ const legLabels = BLUES.map((_,i)=>{
   return `${BREAKS[i-1].toFixed(2)} – ${(BREAKS[i]-0.01).toFixed(2)}`;
 });
 legendRows.insertAdjacentHTML("beforeend",
-  `<div class="lg-dir"><span>lower risk</span><span class="lg-arrow">→</span><span>higher risk</span></div>
+  `<div class="lg-dir"><span id="lgLow">lower risk</span><span class="lg-arrow">→</span><span id="lgHigh">higher risk</span></div>
    <div class="lg-ramp" style="background:linear-gradient(to right,${BLUES.join(",")})"></div>`);
 legLabels.forEach((l,i)=>{
   legendRows.insertAdjacentHTML("beforeend",
@@ -60,8 +61,8 @@ legLabels.forEach((l,i)=>{
 
 require([
   "esri/Map", "esri/views/MapView", "esri/layers/FeatureLayer",
-  "esri/layers/GraphicsLayer", "esri/Graphic"
-], (EsriMap, MapView, FeatureLayer, GraphicsLayer, Graphic) => {
+  "esri/layers/GraphicsLayer", "esri/Graphic", "esri/layers/GeoJSONLayer"
+], (EsriMap, MapView, FeatureLayer, GraphicsLayer, Graphic, GeoJSONLayer) => {
 
 const map = new EsriMap({ basemap: "gray-vector" });
 const view = new MapView({
@@ -74,6 +75,7 @@ const view = new MapView({
 view.ui.move("zoom", "top-right");
 
 let layer = null, lv = null, maskLayer = null;
+let adm0Layer = null, adm1Layer = null;
 let hovHandle = null, selHandle = null;
 
 // hover tooltip (the SDK has no built-in one)
@@ -198,8 +200,19 @@ async function loadData(){
       source: graphics, fields, objectIdField:"OBJECTID",
       geometryType:"polygon", spatialReference:{ wkid:4326 },
       renderer: riskRenderer("risk_t1"), popupEnabled: false,
+      outFields: ["*"],   // hitTest returns only OBJECTID without this
     });
     map.add(layer);
+    adm1Layer = new GeoJSONLayer({ url: "../data/adm1_nigeria_states.geojson",
+      visible: document.getElementById("chkAdm1").checked, popupEnabled: false,
+      outFields: ["*"],
+      renderer: { type:"simple", symbol: { type:"simple-fill", color:[0,0,0,0],
+        outline:{ color:"#5C6B78", width:1.1 } } } });
+    adm0Layer = new GeoJSONLayer({ url: "../data/adm0_nigeria.geojson",
+      visible: document.getElementById("chkAdm0").checked, popupEnabled: false,
+      renderer: { type:"simple", symbol: { type:"simple-fill", color:[0,0,0,0],
+        outline:{ color:"#2E3A45", width:2 } } } });
+    map.addMany([adm1Layer, adm0Layer]);
     view.whenLayerView(layer).then(v => { lv = v; });
 
     const xs = Object.values(EXT);
@@ -258,10 +271,10 @@ function showLgaPopup(p, location){
   let drivers = "<i>n/a</i>", domLine = "";
   if (fiL){
     const rows = DOMAINS.map(d => [d, fiL[d] || 0]).sort((a,b) => b[1]-a[1]);
-    domLine = `<div style="margin:2px 0 4px">Dominant driver:
-      <b style="color:${DOM_COLOR[rows[0][0]]}">${DOM_LABEL[rows[0][0]]}</b></div>`;
+    domLine = `<div style="margin:2px 0 4px">${t("domDriver")}
+      <b style="color:${DOM_COLOR[rows[0][0]]}">${domLabel(rows[0][0])}</b></div>`;
     drivers = rows.map(([k,v]) =>
-      `<div class="fi-row"><span>${DOM_LABEL[k]}</span><span><b>${(v*100).toFixed(0)}%</b></span></div>
+      `<div class="fi-row"><span>${domLabel(k)}</span><span><b>${(v*100).toFixed(0)}%</b></span></div>
        <div class="fi-bar"><div style="width:${Math.round(v*100)}%;background:${DOM_COLOR[k]}"></div></div>`
     ).join("");
   }
@@ -269,22 +282,35 @@ function showLgaPopup(p, location){
     title: p.lga_name,
     location: location || { type:"point", longitude:+p.center_lon, latitude:+p.center_lat },
     content: `<div style="font-size:12.5px;min-width:220px">
-      <div style="color:#4e4e4e">pop. ${(+p.population).toLocaleString()} ·
+      <div style="color:#4e4e4e">${t("pop")} ${(+p.population).toLocaleString()} ·
            IDSR ${p.idsr_code}</div>
-      <div style="margin-top:6px"><b>Predicted risk</b> (Δ vs previous week)</div>${bars}
-      <div style="margin-top:4px"><b>Model drivers (SHAP)</b></div>${domLine}${drivers}</div>`,
+      <div style="margin-top:6px"><b>${t("popRisk")}</b> ${t("popRiskD")}</div>${bars}
+      <div style="margin-top:4px"><b>${t("popDrivers")}</b></div>${domLine}${drivers}</div>`,
   });
 }
 
 // ---- hover + click via hitTest ----
-let hoverBusy = false;
-view.on("pointer-move", e => {
-  if (!layer || hoverBusy) return;
+// Keep the LATEST pointer event while a hitTest is in flight (dropping it
+// leaves the tooltip stuck on a stale position during continuous movement).
+let hoverBusy = false, hoverPending = null;
+function onHover(e){
+  if (!layer) return;
+  if (hoverBusy){ hoverPending = e; return; }
   hoverBusy = true;
-  view.hitTest(e, { include: layer }).then(h => {
+  view.hitTest(e, { include: [layer, adm1Layer].filter(Boolean) }).then(h => {
     hoverBusy = false;
+    if (hoverPending){ const nxt = hoverPending; hoverPending = null; onHover(nxt); }
     const g = h.results.find(r => r.graphic && r.graphic.layer === layer);
     if (!g){
+      const gSt = h.results.find(r => r.graphic && r.graphic.layer === adm1Layer);
+      if (gSt){   // state name outside Kano; LGA tooltip takes priority inside
+        tip.innerHTML = `<b>${gSt.graphic.attributes.adm1_name}</b>`;
+        tip.style.left = (e.x + 14) + "px";
+        tip.style.top  = (e.y + 14) + "px";
+        tip.style.display = "block";
+        highlight(""); view.container.style.cursor = "";
+        return;
+      }
       tip.style.display = "none"; highlight(""); view.container.style.cursor = ""; return;
     }
     const p = g.graphic.attributes;
@@ -295,22 +321,24 @@ view.on("pointer-move", e => {
       const rows = DOMAINS.map(d => [d, fiL[d] || 0]).sort((a,b) => b[1]-a[1]);
       const dom = rows[0][0];
       tip.innerHTML = `<b>${p.lga_name}</b><br>
-        Dominant driver: <b style="color:${DOM_COLOR[dom]}">${DOM_LABEL[dom]}</b>` +
+        ${t("domDriver")} <b style="color:${DOM_COLOR[dom]}">${domLabel(dom)}</b>` +
         rows.map(([d,v]) =>
-          `<br><span style="color:${DOM_COLOR[d]}">■</span> ${DOM_LABEL[d]}
+          `<br><span style="color:${DOM_COLOR[d]}">■</span> ${domLabel(d)}
            <b>${(v*100).toFixed(0)}%</b>`).join("");
     } else {
       const w = cur(), base = +p["risk_t"+w];
       const body = SCEN.active && RATIO[p.lga_uid]
-        ? `scenario: <b>${adjRisk(p, w).toFixed(2)}</b> · baseline ${base.toFixed(2)}`
+        ? `${t("tipScen")} <b>${adjRisk(p, w).toFixed(2)}</b> · ${t("tipBase")} ${base.toFixed(2)}`
         : `<b>${base.toFixed(2)}</b> (${p.risk_class_t4} at t+4)`;
-      tip.innerHTML = `<b>${p.lga_name}</b><br>Week t+${w}: ${body}`;
+      tip.innerHTML = `<b>${p.lga_name}</b><br>${t("weekCap")} t+${w}: ${body}`;
     }
     tip.style.left = (e.x + 14) + "px";
     tip.style.top  = (e.y + 14) + "px";
     tip.style.display = "block";
   }).catch(() => { hoverBusy = false; });
-});
+}
+view.on("pointer-move", onHover);
+view.on("pointer-leave", () => { tip.style.display = "none"; highlight(""); });
 view.on("click", e => {
   if (!layer) return;
   view.hitTest(e, { include: layer }).then(h => {
@@ -343,7 +371,7 @@ function deltaArrow(p, w){
 function renderRanking(){
   if (!GJ) return;
   const w = cur();
-  document.getElementById("rankTitle").textContent = `Top LGAs — week t+${w}`;
+  document.getElementById("rankTitle").textContent = `${t("topLgas")} — ${t("week")} t+${w}`;
   const rows = GJ.features.map(f => f.properties)
     .sort((a,b) => (+b["risk_t"+w]) - (+a["risk_t"+w]));
   document.getElementById("rankList").innerHTML = rows.map((p,i)=>{
@@ -376,6 +404,10 @@ searchBox.addEventListener("change", e=>{
 });
 searchBox.addEventListener("focus", e=> e.target.select());
 document.getElementById("resetView").addEventListener("click", resetView);
+
+// ---- admin boundary toggles ----
+document.getElementById("chkAdm1").addEventListener("change", e => { if (adm1Layer) adm1Layer.visible = e.target.checked; });
+document.getElementById("chkAdm0").addEventListener("change", e => { if (adm0Layer) adm0Layer.visible = e.target.checked; });
 
 // ---- exports ----
 function buildCsv(){
@@ -602,13 +634,13 @@ function renderInsLegend(){
   const rows = document.getElementById("legInsRows");
   const title = document.getElementById("legInsTitle");
   if (!INS.domain){
-    title.textContent = "Dominant model driver (SHAP)";
+    title.textContent = t("domLegend");
     rows.innerHTML = DOMAINS.map(d =>
       `<div class="lg-row"><span class="lg-sw" style="background:${DOM_COLOR[d]}"></span>
-       <span>${DOM_LABEL[d]}</span></div>`).join("");
+       <span>${domLabel(d)}</span></div>`).join("");
   } else {
     const hi = Math.max(0.05, maxShare(INS.domain));
-    title.textContent = `SHAP share — ${DOM_LABEL[INS.domain]}`;
+    title.textContent = `${t("shareLegend")} — ${domLabel(INS.domain)}`;
     rows.innerHTML =
       `<div class="lg-grad" style="background:linear-gradient(to right,#DDEFF9,#045B81)"></div>
        <div class="lg-gradlab"><span>0%</span><span>${(hi*100).toFixed(0)}%</span></div>`;
@@ -627,7 +659,7 @@ function drawFIChart(){
   order.forEach((d,i) => {
     const y = 6 + i*rowH, v = sh[d] || 0;
     g += `<text x="${mL-6}" y="${y+barH-3}" text-anchor="end" font-size="10"
-          fill="#333">${DOM_LABEL[d]}</text>
+          fill="#333">${domLabel(d)}</text>
           <rect x="${mL}" y="${y}" width="${(X(v)-mL).toFixed(1)}" height="${barH}"
           fill="${DOM_COLOR[d]}" opacity="0.85" rx="2"/>
           <text x="${(X(v)+4).toFixed(1)}" y="${y+barH-3}" font-size="10" font-weight="700"
@@ -639,15 +671,15 @@ function drawFIChart(){
     }
   });
   el.innerHTML = g;
-  const name = isLga ? SP.lgas[INS.focus].lga_name : "Kano State";
+  const name = isLga ? SP.lgas[INS.focus].lga_name : t("kanoState");
   document.getElementById("fiCap").innerHTML = isLga
-    ? `<b>${name}</b> SHAP shares · ◆ = state average`
-    : `<b>${name}</b> — average SHAP share across the 44 LGAs`;
+    ? `<b>${name}</b> ${t("fiCapShares")}`
+    : `<b>${name}</b> — ${t("fiCapAvg")}`;
 }
 function drawBetaChart(){
   const el = document.getElementById("chartBeta");
   const uids = INS.focus === "__total__" ? Object.keys(SP.lgas) : [INS.focus];
-  const t = BASE[uids[0]].t, n = t.length;
+  const ts = BASE[uids[0]].t, n = ts.length;
   const B = new Array(n).fill(0);
   let pop = 0;
   uids.forEach(u => { const w = SP.lgas[u].population; pop += w;
@@ -661,14 +693,14 @@ function drawBetaChart(){
     for (let i = 0; i < n; i++) SB[i] /= sp2;
     series.unshift({y:SB, color:"#828282", dash:"4 3", width:1.4});
   }
-  svgChart(el, t, series, {zero:false, xAxis:true, noBand:true});
+  svgChart(el, ts, series, {zero:false, xAxis:true, noBand:true});
   if (INS.focus === "__total__"){
     document.getElementById("betaCap").innerHTML =
-      `<b>β(t)</b> next 28 d — population-weighted state mean (harmattan forcing)`;
+      `<b>β(t)</b> ${t("betaCapTotal")}`;
   } else {
     const p = SP.lgas[INS.focus];
     document.getElementById("betaCap").innerHTML =
-      `<b>β(t)</b> ${p.lga_name} (blue) vs state mean (dashed) · β₀ ${p.beta0.toFixed(2)},
+      `<b>β(t)</b> ${p.lga_name} ${t("betaCapLga")} · β₀ ${p.beta0.toFixed(2)},
        amp ${p.amp.toFixed(2)}, peak doy ${p.peak_doy} · R₀ ≈ β₀/γ = ${(p.beta0/p.gamma).toFixed(1)}`;
   }
 }
@@ -685,7 +717,7 @@ function wireInsights(){
   const chips = document.getElementById("domChips");
   DOMAINS.forEach(d => chips.insertAdjacentHTML("beforeend",
     `<button class="sm" data-dom="${d}"
-     style="border-color:${DOM_COLOR[d]}">${DOM_LABEL[d].replace("Vaccination coverage","Vaccination").replace("Population density","Pop. density")}</button>`));
+     style="border-color:${DOM_COLOR[d]}">${t("domShort_" + d)}</button>`));
   chips.addEventListener("click", e => {
     const b = e.target.closest("button[data-dom]");
     if (!b) return;
@@ -706,8 +738,8 @@ let timer = null;
 
 function setWeek(w){
   slider.value = w;
-  label.textContent = `Forecast: week t+${w}`;
-  document.getElementById("legWeek").textContent = `week t+${w}`;
+  label.textContent = `${t("forecast")} t+${w}`;
+  document.getElementById("legWeek").textContent = `${t("week")} t+${w}`;
   document.querySelectorAll("#ticks span").forEach(s =>
     s.classList.toggle("on", +s.dataset.w === +w));
   refreshSymbology();
@@ -720,18 +752,25 @@ function wireControls(){
     if (e.target.dataset.w) setWeek(+e.target.dataset.w);
   });
   playBtn.addEventListener("click", () => {
-    if (timer){ clearInterval(timer); timer=null; playBtn.textContent="▶ Play"; return; }
-    playBtn.textContent = "⏸ Stop";
+    if (timer){ clearInterval(timer); timer=null; playBtn.textContent=t("play"); return; }
+    playBtn.textContent = t("stop");
     timer = setInterval(() => setWeek(cur() % 4 + 1), 1200);
   });
   setWeek(1);
 }
+window.onLangChange = () => {
+  playBtn.textContent = timer ? t("stop") : t("play");
+  setWeek(cur());
+  if (SCEN.active) drawCharts();
+  if (INS.active) renderInsights();
+};
 
 view.when(() => {
   loadData();
   wireControls();
   wireScenario();
   wireInsights();
+  initI18n();
 });
 
 });

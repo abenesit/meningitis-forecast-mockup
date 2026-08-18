@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://js.arcgis.com/4.30/esri/themes/light/main.css">
 <script src="https://js.arcgis.com/4.30/"></script>
 <script src="../js/seir.js"></script>
+<script src="../js/i18n.js"></script>
 <style>
   :root{
     --navy:#00205C; --blue:#009ADE; --grey50:#828282; --grey10:#E6E7E8;
@@ -95,6 +96,11 @@
   .fi-bar{height:4px;background:var(--grey10);border-radius:2px;overflow:hidden;margin:1px 0 4px}
   .fi-bar>div{height:100%}
   .fi-row{display:flex;justify-content:space-between;color:#333}
+  .chk{display:flex;align-items:center;gap:3px;font-size:12px;color:#333;cursor:pointer}
+  #langSel{display:inline-flex;gap:2px}
+  button.lang{background:#fff;color:var(--navy);border:1px solid var(--grey50);
+              padding:2px 7px;font-size:11px;border-radius:3px}
+  button.lang.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 </style>
 </head>
 <body>
@@ -103,12 +109,12 @@
 <div id="errBanner" class="panel"></div>
 
 <div id="title" class="panel">
-  <h1>Meningitis outbreak forecast — Kano State pilot</h1>
-  <div class="sub">4-week LGA-level predicted risk · <b>synthetic mockup data</b> ·
+  <h1 id="appTitle">Meningitis outbreak forecast — Kano State pilot</h1>
+  <div class="sub"><span id="subLead">4-week LGA-level predicted risk</span> · <b id="subSynth">synthetic mockup data</b> ·
        <span style="color:#009ADE;font-weight:700">ArcGIS Maps SDK build</span> ·
-       run <span id="runDate">…</span></div>
+       <span id="subRun">run</span> <span id="runDate">…</span></div>
   <div class="row">
-    <label>Base map:
+    <label><span id="lblBase">Base map:</span>
       <select id="baseSel" aria-label="Base map">
         <option value="gray-vector" selected>Esri light gray</option>
         <option value="streets-vector">Esri streets</option>
@@ -120,6 +126,9 @@
     <input id="searchBox" list="lgaList" placeholder="Search LGA…" aria-label="Search LGA">
     <datalist id="lgaList"></datalist>
     <button class="sm" id="resetView" title="Zoom back to all LGAs and clear selection">Reset view</button>
+    <label class="chk"><input type="checkbox" id="chkAdm1" checked><span id="lblAdm1">States</span></label>
+    <label class="chk"><input type="checkbox" id="chkAdm0" checked><span id="lblAdm0">Country</span></label>
+    <span id="langSel"><button class="lang on" data-lang="en">EN</button><button class="lang" data-lang="fr">FR</button></span>
   </div>
   <div id="tabs">
     <button class="tab on" data-tab="forecast">Operational Forecast</button>
@@ -139,40 +148,40 @@
 </div>
 
 <div id="scenario" class="panel" style="display:none">
-  <h2>Scenario Lab — β drivers</h2>
+  <h2 id="scTitle">Scenario Lab — β drivers</h2>
   <div class="sc-presets">
     <button class="sm" data-preset="dust" title="dust +1, humidity −0.5">Harmattan dust</button>
     <button class="sm" data-preset="vacc" title="vaccination boost +40 pts">Vaccination +40</button>
     <button class="sm" data-preset="conflict" title="conflict severe + border closure">Conflict</button>
     <button class="sm" id="scReset">Reset</button>
   </div>
-  <div class="sc-row"><label>Dust</label>
+  <div class="sc-row"><label id="lblDust">Dust</label>
     <input type="range" id="scDust" min="-1" max="1" step="0.05" value="0"><span class="val" id="scDustV">0.00</span></div>
-  <div class="sc-row"><label>Temperature</label>
+  <div class="sc-row"><label id="lblTemp">Temperature</label>
     <input type="range" id="scTemp" min="-1" max="1" step="0.05" value="0"><span class="val" id="scTempV">0.00</span></div>
-  <div class="sc-row"><label>Humidity</label>
+  <div class="sc-row"><label id="lblHum">Humidity</label>
     <input type="range" id="scHum" min="-1" max="1" step="0.05" value="0"><span class="val" id="scHumV">0.00</span></div>
-  <div class="sc-row"><label>Urbanization</label>
+  <div class="sc-row"><label id="lblUrb">Urbanization</label>
     <input type="range" id="scUrb" min="-1" max="1" step="0.05" value="0"><span class="val" id="scUrbV">0.00</span></div>
-  <div class="sc-row"><label>Vaccination</label>
+  <div class="sc-row"><label id="lblVacc">Vaccination</label>
     <input type="range" id="scVacc" min="0" max="40" step="1" value="0"><span class="val" id="scVaccV">+0 pts</span></div>
-  <div class="sc-row"><label>Conflict</label>
+  <div class="sc-row"><label id="lblConf">Conflict</label>
     <select id="scConflict">
       <option value="none" selected>none</option><option value="low">low</option>
       <option value="moderate">moderate</option><option value="severe">severe</option>
     </select>
     <label style="flex:0 0 auto;display:flex;align-items:center;gap:3px">
-      <input type="checkbox" id="scBorder">border closure</label></div>
-  <div class="sc-kpi"><span>β multiplier (live)</span><b id="betaOut">× 1.00</b></div>
-  <div class="sc-kpi"><span>Δ cumulative cases, 28 d</span><b id="deltaOut">+0.0%</b></div>
-  <div class="sc-row"><label>Focus</label>
+      <input type="checkbox" id="scBorder"><span id="lblBorder">border closure</span></label></div>
+  <div class="sc-kpi"><span id="kpiBeta">β multiplier (live)</span><b id="betaOut">× 1.00</b></div>
+  <div class="sc-kpi"><span id="kpiDelta">Δ cumulative cases, 28 d</span><b id="deltaOut">+0.0%</b></div>
+  <div class="sc-row"><label id="lblFocusSc">Focus</label>
     <select id="focusSel"><option value="__total__">Kano State — total</option></select></div>
   <svg id="chartI" width="302" height="150" role="img" aria-label="Infectious I(t), baseline vs scenario"></svg>
   <svg id="chartB" width="302" height="72" role="img" aria-label="beta(t), baseline vs scenario"></svg>
-  <div class="ch-cap"><span style="color:#828282">– –</span> baseline ·
+  <div class="ch-cap" id="scCap"><span style="color:#828282">– –</span> baseline ·
     <span style="color:#009ADE;font-weight:700">—</span> scenario · top: I(t) 28 d · bottom: β(t)
     <span id="perfOut" style="float:right;color:#828282"></span></div>
-  <div class="sc-note"><b>Illustrative coefficients</b> (+0.30 dust, +0.10 temperature,
+  <div class="sc-note" id="scNote"><b>Illustrative coefficients</b> (+0.30 dust, +0.10 temperature,
     −0.15 humidity, +0.08 urbanization, conflict ≤ +0.25, border −0.05) —
     <b>not calibrated</b>. Mechanics ready for ST-GNN/SHAP-derived values.
     SEIR RK4 (dt 0.25 d) validated vs scipy solve_ivp, max rel. error 1.4×10⁻⁷
@@ -180,8 +189,8 @@
 </div>
 
 <div id="insights" class="panel" style="display:none">
-  <h2>Model Insights — risk drivers (SHAP)</h2>
-  <div class="sc-row"><label>Focus</label>
+  <h2 id="insTitle">Model Insights — risk drivers (SHAP)</h2>
+  <div class="sc-row"><label id="lblFocusIns">Focus</label>
     <select id="insFocusSel"><option value="__total__">Kano State — average</option></select></div>
   <div class="sc-presets" id="domChips">
     <button class="sm on" data-dom="">Dominant driver</button>
@@ -192,7 +201,7 @@
   <svg id="chartBeta" width="302" height="108" role="img"
        aria-label="Seasonal transmission rate beta(t) over 28 days"></svg>
   <div class="ch-cap" id="betaCap"></div>
-  <div class="sc-note"><b>Synthetic SHAP fixtures</b> — normalised (sum = 1) per LGA,
+  <div class="sc-note" id="insNote"><b>Synthetic SHAP fixtures</b> — normalised (sum = 1) per LGA,
     5 domains. Map: pick a domain chip to see its share per LGA, or “Dominant driver”
     for the leading domain per LGA. Diamonds ◆ on the bars mark the Kano State average.
     β(t) = β₀(1 + amp·cos(2π(doy − peak)/365)) from seir_params_kano.json.</div>
@@ -212,7 +221,7 @@
 
 <div id="legend" class="panel">
   <div id="legRisk">
-    <h2>Predicted risk — <span id="legWeek">week t+1</span><span id="legScen"
+    <h2><span id="legRiskT">Predicted risk</span> — <span id="legWeek">week t+1</span><span id="legScen"
         style="display:none;color:#009ADE"> · scenario</span></h2>
     <div id="legendRows"></div>
   </div>
@@ -220,14 +229,11 @@
     <h2 id="legInsTitle">Dominant model driver (SHAP)</h2>
     <div id="legInsRows"></div>
   </div>
-  <div class="lg-row"><span class="lg-sw" style="background:var(--grey10)"></span><span>No data</span></div>
+  <div class="lg-row"><span class="lg-sw" style="background:var(--grey10)"></span><span id="lblNoData">No data</span></div>
 </div>
 
 <div id="disclaimer">
-  The boundaries and names shown and the designations used on this map do not imply
-  the expression of any opinion whatsoever on the part of the World Health Organization
-  concerning the legal status of any country, territory, city or area or of its
-  authorities, or concerning the delimitation of its frontiers or boundaries.
+  <span id="discWho"></span>
   — Boundaries: WHO AFRO GDB (update with ISDR boundaries). Forecast values: synthetic fixtures.
   Base map © Esri — sources: Esri, HERE, Garmin, OpenStreetMap contributors.Nesit Abedje
 </div>
