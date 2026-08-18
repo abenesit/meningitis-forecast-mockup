@@ -5,18 +5,20 @@ Pilote **Nigeria / Kano State (44 LGAs)** · architecture statique sans backend
 synthétiques** ; clés, noms et frontières proviennent du WHO AFRO GDB
 (update 41526).
 
+## Démos en ligne (GitHub Pages)
+| build | URL |
+|---|---|
+| MapLibre GL | https://abenesit.github.io/meningitis-forecast-mockup/ |
+| Mapbox GL JS | https://abenesit.github.io/meningitis-forecast-mockup/mapbox/ |
+| ArcGIS Maps SDK | https://abenesit.github.io/meningitis-forecast-mockup/arcgis/ |
+
 ## Lancer en local
 ```bash
 python3 -m http.server 8000
-# puis http://localhost:8000
 ```
+puis http://localhost:8000 (MapLibre) · http://localhost:8000/mapbox/ ·
+http://localhost:8000/arcgis/
 (un serveur est nécessaire : `fetch()` ne lit pas les fichiers en `file://`)
-
-## Déployer sur GitHub Pages
-1. Pousser le repo (voir ci-dessous).
-2. GitHub → Settings → Pages → Source : `Deploy from a branch`,
-   branche `main`, dossier `/ (root)`.
-3. L'app est servie sur `https://<user>.github.io/meningitis-forecast-mockup/`.
 
 ## Trois builds de la même app
 | build | moteur | fonds de carte | URL |
@@ -39,15 +41,31 @@ rechargement de style comme en GL).
 ```
 index.html                 # app MapLibre (onglets Forecast | Scenario Lab | Model Insights)
 mapbox/index.html          # même app portée sur Mapbox GL JS v3 (styles mapbox:// natifs)
+arcgis/index.html          # même app portée sur ArcGIS Maps SDK for JS 4.30
+arcgis/app.js              #   (FeatureLayer client-side, renderers, hitTest)
 js/seir.js                 # solveur SEIR RK4 (dt=0.25 j) — module partagé navigateur/Node
-data/                      # les 3 artefacts du contrat (docs/schema.md)
-pipeline/make_fixtures_v2.py   # générateur (--state KATSINA, SOKOTO, ...)
-pipeline/pqlite.py             # lecteur Parquet pur Python (aucune dépendance)
-pipeline/validate_seir.py      # validation js/seir.js vs scipy solve_ivp (traçabilité méthodes)
+js/i18n.js                 # dictionnaire EN/FR partagé + application statique/dynamique
+data/
+  lga_forecast_kano.geojson        # choroplèthe risques t+1..t+4 (contrat docs/schema.md)
+  feature_importance_kano.json     # SHAP normalisé, 5 domaines par LGA
+  seir_params_kano.json            # paramètres SEIR par LGA (β0, σ, γ, amp, peak_doy…)
+  adm0_nigeria.geojson             # limite pays (dissoute de ADM0_NAME)
+  adm1_nigeria_states.geojson      # limites des 37 États (dissoutes de ADM1_NAME)
+pipeline/make_fixtures_v2.py       # générateur fixtures (--state KATSINA, SOKOTO, ...)
+pipeline/make_admin_boundaries.py  # génère adm0/adm1 depuis le parquet AFRO GDB (shapely)
+pipeline/pqlite.py                 # lecteur Parquet pur Python (aucune dépendance)
+pipeline/validate_seir.py          # validation js/seir.js vs scipy solve_ivp (traçabilité)
 docs/schema.md             # contrat de données v2
 docs/architecture.svg      # architecture 3 couches
 docs/design_overview.svg   # wireframe du dashboard
 ```
+
+## Régénérer les limites administratives
+```bash
+python pipeline/make_admin_boundaries.py "chemin/vers/AFRO_admin2_update_41526_Nigeria.parquet"
+```
+Dissout les 774 admin2 sur `ADM0_NAME` (pays) et `ADM1_NAME` (37 États),
+simplification ~100 m, sorties dans `data/`. Nécessite `shapely`.
 
 ## Validation scientifique du solveur
 ```bash
@@ -87,6 +105,11 @@ Nécessite `node` sur le PATH et `scipy`.
       (driver dominant nommé + les 5 parts triées, mini-barres colorées) —
       la carte répond « qu'est-ce qui domine ? », le popup « la compétition
       était-elle serrée ? ».
+- [x] v0.6 : build Mapbox GL JS v3 (`mapbox/`) — styles mapbox:// natifs
+      (light/streets/satellite), mêmes data/solveur partagés.
+- [x] v0.7 : build ArcGIS Maps SDK for JS 4.30 (`arcgis/`) — FeatureLayer
+      client-side + renderers, hover/clic via hitTest, scénario par applyEdits,
+      fonds Esri sans clé API.
 - [x] v0.8 : couches limites administratives adm0 (pays) / adm1 (37 États),
       dissoutes du parquet AFRO GDB (`pipeline/make_admin_boundaries.py`,
       shapely, simplification ~100 m), cochables dans les 3 builds, nom de
