@@ -18,10 +18,19 @@ python3 -m http.server 8000
    branche `main`, dossier `/ (root)`.
 3. L'app est servie sur `https://<user>.github.io/meningitis-forecast-mockup/`.
 
+## Deux builds de la même app
+| build | moteur | fonds de carte | URL |
+|---|---|---|---|
+| `index.html` | **MapLibre GL** (open-source) | Carto light/streets + Mapbox raster | `/` |
+| `mapbox/index.html` | **Mapbox GL JS v3** | mapbox:// natifs (light/streets/satellite) | `/mapbox/` |
+
+Les deux partagent `data/` et `js/seir.js` (une seule source de vérité pour
+les fixtures et le solveur). Fonctionnalités identiques (3 onglets).
+
 ## Structure
 ```
-index.html                 # app MapLibre (onglets Forecast | Scenario Lab, slider t+1..t+4,
-                           #   popups, légende, ranking, exports)
+index.html                 # app MapLibre (onglets Forecast | Scenario Lab | Model Insights)
+mapbox/index.html          # même app portée sur Mapbox GL JS v3 (styles mapbox:// natifs)
 js/seir.js                 # solveur SEIR RK4 (dt=0.25 j) — module partagé navigateur/Node
 data/                      # les 3 artefacts du contrat (docs/schema.md)
 pipeline/make_fixtures_v2.py   # générateur (--state KATSINA, SOKOTO, ...)
