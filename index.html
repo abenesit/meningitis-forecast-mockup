@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meningitis outbreak forecast — Kano pilot (mockup)</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="js/seir.js"></script>
+<style>
+  :root{
+    --navy:#00205C; --blue:#009ADE; --grey50:#828282; --grey10:#E6E7E8;
+  }
+  html,body{margin:0;height:100%;font-family:"Source Sans Pro",Calibri,Arial,sans-serif}
+  #map{position:absolute;inset:0}
+  .panel{position:absolute;background:#fff;border:1px solid var(--grey50);border-radius:6px;
+         padding:10px 14px;box-shadow:0 1px 4px rgba(0,32,92,.15);font-size:13px;color:#1a1a1a}
+  #title{top:12px;left:12px;max-width:480px}
+  #title h1{margin:0;font-size:17px;font-weight:400;color:var(--navy)}
+  #title .sub{color:#4e4e4e;font-size:12px;margin-top:2px}
+  #title .row{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
+  #title select,#title input{font-size:12px;border:1px solid var(--grey50);border-radius:4px;padding:3px 6px}
+  #searchBox{width:170px}
+  #controls{bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
+  #controls input[type=range]{width:260px;accent-color:var(--blue)}
+  #sliderWrap{display:flex;flex-direction:column}
+  #ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--grey50);
+         margin-top:1px;padding:0 6px;user-select:none}
+  #ticks span{cursor:pointer}
+  #ticks span:hover{color:var(--blue)}
+  #ticks span.on{color:var(--navy);font-weight:700}
+  button{background:var(--navy);color:#fff;border:0;border-radius:4px;
+         padding:6px 14px;cursor:pointer;font-size:13px}
+  button.sm{padding:3px 8px;font-size:11.5px}
+  #weekLabel{font-weight:700;color:var(--navy);min-width:150px;font-size:14.5px}
+  #legend{bottom:34px;right:12px}
+  #legend h2,#ranking h2,#scenario h2{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--navy)}
+  /* ---- tabs ---- */
+  #tabs{display:flex;gap:2px;margin-top:8px;border-bottom:2px solid var(--grey10)}
+  button.tab{background:none;border:0;border-radius:0;color:#4e4e4e;padding:4px 10px;
+             font-size:12.5px;cursor:pointer;margin-bottom:-2px;border-bottom:2px solid transparent}
+  button.tab.on{color:var(--navy);font-weight:700;border-bottom-color:var(--blue)}
+  /* ---- Scenario Lab ---- */
+  #scenario{top:12px;right:12px;width:332px;margin-top:88px;
+            max-height:calc(100vh - 160px);overflow-y:auto}
+  .sc-row{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px}
+  .sc-row label{flex:0 0 86px;color:#333}
+  .sc-row input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
+  .sc-row select{flex:1;font-size:12px;border:1px solid var(--grey50);border-radius:4px;padding:2px 4px}
+  .sc-row .val{flex:0 0 52px;text-align:right;font-weight:700;color:var(--navy);
+               font-variant-numeric:tabular-nums}
+  .sc-kpi{display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px;font-size:12.5px}
+  .sc-kpi b{color:var(--navy);font-variant-numeric:tabular-nums}
+  .sc-note{font-size:10.5px;color:#7a5c00;background:#FFF8E1;border:1px solid #E6D28C;
+           border-radius:4px;padding:4px 6px;margin:8px 0 6px;line-height:1.35}
+  .sc-presets{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 6px}
+  .sc-presets button{background:#fff;color:var(--navy);border:1px solid var(--blue)}
+  .sc-presets button:hover{background:var(--grey10)}
+  .sc-presets button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  #chartI,#chartB,#chartFI,#chartBeta{display:block;margin-top:6px}
+  .ch-cap{font-size:11px;color:#4e4e4e;margin-top:4px}
+  #insights{top:12px;right:12px;width:332px;margin-top:88px;
+            max-height:calc(100vh - 160px);overflow-y:auto}
+  .lg-grad{height:12px;border:1px solid var(--grey50);border-radius:2px;margin:4px 0 2px}
+  .lg-gradlab{display:flex;justify-content:space-between;font-size:10.5px;color:#4e4e4e}
+  .lg-row{display:flex;align-items:center;gap:8px;margin:2px 0}
+  .lg-sw{width:22px;height:14px;border:1px solid #c9ced2}
+  .lg-dir{display:flex;justify-content:space-between;align-items:center;gap:6px;
+          font-size:10.5px;color:#4e4e4e;margin-bottom:2px}
+  .lg-arrow{color:var(--navy);font-weight:700}
+  .lg-ramp{height:7px;border:1px solid #c9ced2;border-radius:2px;margin:0 0 6px}
+  #ranking{top:12px;right:12px;width:230px;margin-top:88px}
+  #rankList{max-height:300px;overflow-y:auto;margin:4px 0 8px}
+  .rk-row{display:flex;justify-content:space-between;align-items:center;gap:6px;
+          padding:2px 4px;cursor:pointer;border-radius:3px}
+  .rk-row:hover{background:var(--grey10)}
+  .rk-row.sel{background:#E5F3FB;box-shadow:inset 2px 0 0 var(--navy)}
+  .rk-row .d{flex:0 0 12px;text-align:center;font-size:10px}
+  .rk-row .d.up{color:#8C171E}
+  .rk-row .d.dn{color:#1B7339}
+  .rk-row .d.n0{color:#b5b9bd}
+  .rk-row .n{color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+             display:flex;align-items:center;gap:5px}
+  .rk-sw{width:11px;height:11px;border:1px solid var(--grey50);border-radius:2px;flex:none}
+  .rk-row .v{font-weight:700;color:var(--navy)}
+  #exports{display:flex;gap:6px;flex-wrap:wrap}
+  #disclaimer{bottom:0;left:0;right:0;position:absolute;background:rgba(255,255,255,.92);
+              font-size:10px;color:#4e4e4e;padding:3px 10px;border-top:1px solid var(--grey10)}
+  #errBanner{top:12px;left:50%;transform:translateX(-50%);display:none;background:#FEE8E1;
+             border-color:#EF3842;color:#8C171E;max-width:560px;z-index:10}
+  .maplibregl-popup-content{font-family:inherit;font-size:12.5px;min-width:220px}
+  .maplibregl-popup-content h3{margin:0 0 4px;font-size:14px;color:var(--navy)}
+  .risk-bar{height:8px;background:var(--grey10);border-radius:4px;overflow:hidden;margin:2px 0 6px}
+  .risk-bar>div{height:100%;background:var(--blue)}
+  .fi-bar{height:4px;background:var(--grey10);border-radius:2px;overflow:hidden;margin:1px 0 4px}
+  .fi-bar>div{height:100%}
+  .fi-row{display:flex;justify-content:space-between;color:#333}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="errBanner" class="panel"></div>
+
+<div id="title" class="panel">
+  <h1>Meningitis outbreak forecast — Kano State pilot</h1>
+  <div class="sub">4-week LGA-level predicted risk · <b>synthetic mockup data</b> ·
+       run <span id="runDate">…</span></div>
+  <div class="row">
+    <label>Base map:
+      <select id="baseSel" aria-label="Base map">
+        <option value="positron" selected>Carto light (OSM)</option>
+        <option value="voyager">Carto streets (OSM)</option>
+        <option value="mb-streets">Mapbox streets</option>
+        <option value="mb-satellite">Mapbox satellite</option>
+        <option value="blank">None (white)</option>
+      </select>
+    </label>
+    <input id="searchBox" list="lgaList" placeholder="Search LGA…" aria-label="Search LGA">
+    <datalist id="lgaList"></datalist>
+    <button class="sm" id="resetView" title="Zoom back to all LGAs and clear selection">Reset view</button>
+  </div>
+  <div id="tabs">
+    <button class="tab on" data-tab="forecast">Operational Forecast</button>
+    <button class="tab" data-tab="scenario">Scenario Lab</button>
+    <button class="tab" data-tab="insights">Model Insights</button>
+  </div>
+</div>
+
+<div id="ranking" class="panel">
+  <h2 id="rankTitle">Top LGAs — week t+1</h2>
+  <div id="rankList"></div>
+  <div id="exports">
+    <button class="sm" id="expCsv">CSV</button>
+    <button class="sm" id="expGeo">GeoJSON</button>
+    <button class="sm" id="expPng">PNG</button>
+  </div>
+</div>
+
+<div id="scenario" class="panel" style="display:none">
+  <h2>Scenario Lab — β drivers</h2>
+  <div class="sc-presets">
+    <button class="sm" data-preset="dust" title="dust +1, humidity −0.5">Harmattan dust</button>
+    <button class="sm" data-preset="vacc" title="vaccination boost +40 pts">Vaccination +40</button>
+    <button class="sm" data-preset="conflict" title="conflict severe + border closure">Conflict</button>
+    <button class="sm" id="scReset">Reset</button>
+  </div>
+  <div class="sc-row"><label>Dust</label>
+    <input type="range" id="scDust" min="-1" max="1" step="0.05" value="0"><span class="val" id="scDustV">0.00</span></div>
+  <div class="sc-row"><label>Temperature</label>
+    <input type="range" id="scTemp" min="-1" max="1" step="0.05" value="0"><span class="val" id="scTempV">0.00</span></div>
+  <div class="sc-row"><label>Humidity</label>
+    <input type="range" id="scHum" min="-1" max="1" step="0.05" value="0"><span class="val" id="scHumV">0.00</span></div>
+  <div class="sc-row"><label>Urbanization</label>
+    <input type="range" id="scUrb" min="-1" max="1" step="0.05" value="0"><span class="val" id="scUrbV">0.00</span></div>
+  <div class="sc-row"><label>Vaccination</label>
+    <input type="range" id="scVacc" min="0" max="40" step="1" value="0"><span class="val" id="scVaccV">+0 pts</span></div>
+  <div class="sc-row"><label>Conflict</label>
+    <select id="scConflict">
+      <option value="none" selected>none</option><option value="low">low</option>
+      <option value="moderate">moderate</option><option value="severe">severe</option>
+    </select>
+    <label style="flex:0 0 auto;display:flex;align-items:center;gap:3px">
+      <input type="checkbox" id="scBorder">border closure</label></div>
+  <div class="sc-kpi"><span>β multiplier (live)</span><b id="betaOut">× 1.00</b></div>
+  <div class="sc-kpi"><span>Δ cumulative cases, 28 d</span><b id="deltaOut">+0.0%</b></div>
+  <div class="sc-row"><label>Focus</label>
+    <select id="focusSel"><option value="__total__">Kano State — total</option></select></div>
+  <svg id="chartI" width="302" height="150" role="img" aria-label="Infectious I(t), baseline vs scenario"></svg>
+  <svg id="chartB" width="302" height="72" role="img" aria-label="beta(t), baseline vs scenario"></svg>
+  <div class="ch-cap"><span style="color:#828282">– –</span> baseline ·
+    <span style="color:#009ADE;font-weight:700">—</span> scenario · top: I(t) 28 d · bottom: β(t)
+    <span id="perfOut" style="float:right;color:#828282"></span></div>
+  <div class="sc-note"><b>Illustrative coefficients</b> (+0.30 dust, +0.10 temperature,
+    −0.15 humidity, +0.08 urbanization, conflict ≤ +0.25, border −0.05) —
+    <b>not calibrated</b>. Mechanics ready for ST-GNN/SHAP-derived values.
+    SEIR RK4 (dt 0.25 d) validated vs scipy solve_ivp, max rel. error 1.4×10⁻⁷
+    (pipeline/validate_seir.py).</div>
+</div>
+
+<div id="insights" class="panel" style="display:none">
+  <h2>Model Insights — risk drivers (SHAP)</h2>
+  <div class="sc-row"><label>Focus</label>
+    <select id="insFocusSel"><option value="__total__">Kano State — average</option></select></div>
+  <div class="sc-presets" id="domChips">
+    <button class="sm on" data-dom="">Dominant driver</button>
+  </div>
+  <svg id="chartFI" width="302" height="152" role="img"
+       aria-label="Feature importance by domain, focus vs state average"></svg>
+  <div class="ch-cap" id="fiCap"></div>
+  <svg id="chartBeta" width="302" height="108" role="img"
+       aria-label="Seasonal transmission rate beta(t) over 28 days"></svg>
+  <div class="ch-cap" id="betaCap"></div>
+  <div class="sc-note"><b>Synthetic SHAP fixtures</b> — normalised (sum = 1) per LGA,
+    5 domains. Map: pick a domain chip to see its share per LGA, or “Dominant driver”
+    for the leading domain per LGA. Diamonds ◆ on the bars mark the Kano State average.
+    β(t) = β₀(1 + amp·cos(2π(doy − peak)/365)) from seir_params_kano.json.</div>
+</div>
+
+<div id="controls" class="panel">
+  <button id="playBtn" aria-label="Play animation">▶ Play</button>
+  <div id="sliderWrap">
+    <input type="range" id="weekSlider" min="1" max="4" step="1" value="1"
+           aria-label="Forecast week">
+    <div id="ticks">
+      <span data-w="1" class="on">t+1</span><span data-w="2">t+2</span><span data-w="3">t+3</span><span data-w="4">t+4</span>
+    </div>
+  </div>
+  <span id="weekLabel">Forecast: week t+1</span>
+</div>
+
+<div id="legend" class="panel">
+  <div id="legRisk">
+    <h2>Predicted risk — <span id="legWeek">week t+1</span><span id="legScen"
+        style="display:none;color:#009ADE"> · scenario</span></h2>
+    <div id="legendRows"></div>
+  </div>
+  <div id="legIns" style="display:none">
+    <h2 id="legInsTitle">Dominant model driver (SHAP)</h2>
+    <div id="legInsRows"></div>
+  </div>
+  <div class="lg-row"><span class="lg-sw" style="background:var(--grey10)"></span><span>No data</span></div>
+</div>
+
+<div id="disclaimer">
+  The boundaries and names shown and the designations used on this map do not imply
+  the expression of any opinion whatsoever on the part of the World Health Organization
+  concerning the legal status of any country, territory, city or area or of its
+  authorities, or concerning the delimitation of its frontiers or boundaries.
+  — Boundaries: WHO AFRO GDB (update 41526). Forecast values: synthetic fixtures.
+  Base map © OpenStreetMap contributors © CARTO.
+</div>
+
+<script>
+"use strict";
+// ---- Sequential blues, 5 classes, lightness = ordering cue (darkest = highest risk).
+// Breaks 0.2/0.4/0.6/0.8 follow the NCDC/WHO-style class convention; distribution
+// check: 32/39/18/7/5 % of fixture values per class, no true zeros.
+const BREAKS = [0.2, 0.4, 0.6, 0.8];
+const BLUES  = ["#EAF3FA","#B9D9EE","#7FB3DB","#3D7FB0","#045B81"];
+const NO_DATA = "#E6E7E8";
+
+const MAPBOX_TOKEN = "pk.eyJ1IjoibmFiZWRqZSIsImEiOiJjbXN4dGFzMzQwMGRvMnhzZ3RhNmE4d2pvIn0.YoK8V11zbhZ9pmfmBdJvtg";
+// Mapbox styles served as raster tiles so they work in MapLibre (no mapbox:// protocol)
+const mbStyle = id => ({ version: 8, sources: {
+    mb: { type:"raster", tileSize: 256, attribution: "© Mapbox © OpenStreetMap",
+          tiles: [`https://api.mapbox.com/styles/v1/mapbox/${id}/tiles/256/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`] } },
+  layers: [{ id:"mb", type:"raster", source:"mb" }] });
+
+const STYLES = {
+  voyager:  "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+  positron: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+  "mb-streets":   mbStyle("streets-v12"),
+  "mb-satellite": mbStyle("satellite-streets-v12"),
+  blank:    { version: 8, sources: {}, layers:
+              [{ id:"bg", type:"background", paint:{ "background-color":"#FFFFFF" } }] },
+};
+
+// legend labels generated from BREAKS so they always match the map classes
+const legendRows = document.getElementById("legendRows");
+const legLabels = BLUES.map((_,i)=>{
+  if (i === 0) return `&lt; ${BREAKS[0].toFixed(2)}`;
+  if (i === BLUES.length-1) return `≥ ${BREAKS[i-1].toFixed(2)}`;
+  return `${BREAKS[i-1].toFixed(2)} – ${(BREAKS[i]-0.01).toFixed(2)}`;
+});
+// explicit direction cue so the reader never has to infer which end means more risk
+legendRows.insertAdjacentHTML("beforeend",
+  `<div class="lg-dir"><span>lower risk</span><span class="lg-arrow">→</span><span>higher risk</span></div>
+   <div class="lg-ramp" style="background:linear-gradient(to right,${BLUES.join(",")})"></div>`);
+legLabels.forEach((l,i)=>{
+  legendRows.insertAdjacentHTML("beforeend",
+    `<div class="lg-row"><span class="lg-sw" style="background:${BLUES[i]}"></span><span>${l}</span></div>`);
+});
+
+// colour for a risk value, mirroring the map's step expression
+function riskColor(v){
+  if (v == null || isNaN(v)) return NO_DATA;
+  for (let i = BREAKS.length - 1; i >= 0; i--) if (v >= BREAKS[i]) return BLUES[i+1];
+  return BLUES[0];
+}
+
+function fillExpr(week){
+  if (INS.active) return insightsFillExpr();
+  // scenario mode reads the adjusted risk from feature-state (set by recompute)
+  const v = SCEN.active
+    ? ["coalesce", ["feature-state", `r${week}`], -1]
+    : ["coalesce", ["get", `risk_t${week}`], -1];
+  const expr = ["step", v, NO_DATA, 0, BLUES[0]];   // <0 (missing) -> neutral grey
+  BREAKS.forEach((b,i) => expr.push(b, BLUES[i+1]));
+  return expr;
+}
+function showError(msg){
+  const el = document.getElementById("errBanner");
+  el.textContent = msg; el.style.display = "block";
+}
+
+const map = new maplibregl.Map({
+  container: "map", center: [8.55, 11.6], zoom: 7.6,
+  attributionControl: false, style: STYLES.positron,   // quiet basemap by default
+  preserveDrawingBuffer: true,               // required for PNG export
+});
+map.addControl(new maplibregl.NavigationControl({showCompass:false}), "top-right");
+map.addControl(new maplibregl.ScaleControl({unit:"metric"}), "bottom-left");
+map.addControl(new maplibregl.AttributionControl({compact:true}), "top-right");
+
+let GJ = null, FI = {};
+let FULL_BOUNDS = null;   // extent of all LGAs, for the Reset view button
+let MASK = null;          // world polygon with LGA holes — dims outside Kano
+let SEL_UID = "";         // persistently selected LGA
+const BBOX = {};    // lga_uid -> [[minx,miny],[maxx,maxy]]
+const BYNAME = {};  // lower-case lga_name -> feature
+const BYUID = {};   // lga_uid -> properties
+
+// ---- Scenario Lab state ----
+let SP = null, START_DOY = 0;               // SEIR params fixture + doy of run_date
+const BASE = {}, SCENR = {}, RATIO = {};    // per-LGA baseline/scenario sims, weekly I ratios
+const SCEN = { active:false, dust:0, temperature:0, humidity:0, urbanization:0,
+               vaccBoost:0, conflict:"none", borderClosed:false, focus:"__total__" };
+
+// ---- Model Insights state ----
+const DOMAINS = ["climate","conflict","vaccination_coverage","epi_history","population_density"];
+const DOM_LABEL = { climate:"Climate", conflict:"Conflict",
+                    vaccination_coverage:"Vaccination coverage",
+                    epi_history:"Epi history", population_density:"Population density" };
+// Qualitative, color-vision-safe hues (Tol-style): hue encodes category IDENTITY,
+// not magnitude — similar perceived lightness, moderate saturation, no red+green pair.
+const DOM_COLOR = { climate:"#4477AA", conflict:"#EE7733", vaccination_coverage:"#44AA99",
+                    epi_history:"#AA4499", population_density:"#997700" };
+const INS = { active:false, focus:"__total__", domain:"" };  // domain "" = dominant-driver map
+let FI_AVG = null;   // state-average SHAP share per domain
+
+function doyOf(iso){   // day-of-year of an ISO date (matches validate_seir.py)
+  const [y,m,d] = iso.split("-").map(Number);
+  return Math.round((Date.UTC(y, m-1, d) - Date.UTC(y, 0, 0)) / 864e5);
+}
+
+function firstSymbolId(){
+  const layers = (map.getStyle() && map.getStyle().layers) || [];
+  const s = layers.find(l => l.type === "symbol");
+  return s ? s.id : undefined;
+}
+
+function addDataLayers(){
+  if (!GJ || map.getSource("lga")) return;
+  const before = firstSymbolId();
+  if (MASK && !map.getSource("mask")){   // dim everything outside Kano -> visual focus
+    map.addSource("mask", { type:"geojson", data: MASK });
+    map.addLayer({ id:"mask", type:"fill", source:"mask",
+      paint:{ "fill-color":"#FFFFFF", "fill-opacity": 0.65 }}, before);
+  }
+  map.addSource("lga", { type:"geojson", data: GJ, promoteId: "lga_uid" });
+  map.addLayer({ id:"lga-fill", type:"fill", source:"lga",
+    paint:{ "fill-color": fillExpr(cur()), "fill-opacity": 0.8 }}, before);
+  map.addLayer({ id:"lga-line", type:"line", source:"lga",   // thin, light boundaries
+    paint:{ "line-color":"#9CA6AD", "line-width": 0.4, "line-opacity": 0.9 }}, before);
+  map.addLayer({ id:"lga-hl", type:"line", source:"lga",     // hover outline
+    paint:{ "line-color":"#00205C", "line-width": 1.6 },
+    filter:["==", ["get","lga_uid"], ""]}, before);
+  map.addLayer({ id:"lga-sel", type:"line", source:"lga",    // persistent selection
+    paint:{ "line-color":"#00205C", "line-width": 3 },
+    filter:["==", ["get","lga_uid"], ""]}, before);
+}
+function quietBasemap(){   // fade basemap labels so Kano data stays the focus
+  try {
+    (map.getStyle().layers || []).forEach(l => {
+      if (l.type !== "symbol") return;
+      map.setPaintProperty(l.id, "text-opacity", 0.35);
+      map.setPaintProperty(l.id, "icon-opacity", 0.35);
+    });
+  } catch(e){ /* raster styles have no symbol layers */ }
+}
+
+function featureBbox(f){
+  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+  const walk = c => {
+    if (typeof c[0] === "number"){ x0=Math.min(x0,c[0]); y0=Math.min(y0,c[1]);
+                                   x1=Math.max(x1,c[0]); y1=Math.max(y1,c[1]); }
+    else c.forEach(walk);
+  };
+  walk(f.geometry.coordinates);
+  return [[x0,y0],[x1,y1]];
+}
+
+async function loadData(){
+  try {
+    const [gj, fi, sp] = await Promise.all([
+      fetch("data/lga_forecast_kano.geojson").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch("data/feature_importance_kano.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch("data/seir_params_kano.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+    ]);
+    GJ = gj; FI = fi.lgas || {}; SP = sp;
+    START_DOY = doyOf(sp.run_date || gj.run_date);
+    // baseline SEIR for the 44 LGAs, computed once (β factor 1, no boost)
+    for (const uid in SP.lgas) BASE[uid] = SEIR.simulate(SP.lgas[uid], {startDoy: START_DOY});
+    const lgaOpts = Object.entries(SP.lgas)
+      .sort((a,b) => a[1].lga_name.localeCompare(b[1].lga_name))
+      .map(([uid,p]) => `<option value="${uid}">${p.lga_name}</option>`).join("");
+    document.getElementById("focusSel").insertAdjacentHTML("beforeend", lgaOpts);
+    document.getElementById("insFocusSel").insertAdjacentHTML("beforeend", lgaOpts);
+    // state-average SHAP share per domain (unweighted mean of the 44 LGAs)
+    FI_AVG = {};
+    DOMAINS.forEach(d => {
+      const vals = Object.values(FI).map(v => v[d] || 0);
+      FI_AVG[d] = vals.reduce((a,b) => a+b, 0) / (vals.length || 1);
+    });
+    document.getElementById("runDate").textContent = gj.run_date || fi.run_date || "n/a";
+    const dl = document.getElementById("lgaList");
+    const holes = [];   // LGA exterior rings become holes in the focus mask
+    gj.features.forEach(f=>{
+      const p = f.properties;
+      BBOX[p.lga_uid] = featureBbox(f);
+      BYNAME[p.lga_name.toLowerCase()] = f;
+      BYUID[p.lga_uid] = p;
+      dl.insertAdjacentHTML("beforeend", `<option value="${p.lga_name}">`);
+      const g = f.geometry;
+      if (g.type === "Polygon") holes.push(g.coordinates[0]);
+      else g.coordinates.forEach(poly => holes.push(poly[0]));
+    });
+    MASK = { type:"Feature", properties:{}, geometry:{ type:"Polygon", coordinates:
+      [[[-179.9,-85],[179.9,-85],[179.9,85],[-179.9,85],[-179.9,-85]], ...holes] } };
+    addDataLayers();
+    const b = new maplibregl.LngLatBounds();
+    Object.values(BBOX).forEach(bb=>{ b.extend(bb[0]); b.extend(bb[1]); });
+    FULL_BOUNDS = b;
+    map.fitBounds(b, {padding: 60, animate:false});
+    renderRanking();
+  } catch (err) {
+    showError("Data failed to load (" + err.message + "). Serve over HTTP — e.g. " +
+              "`python3 -m http.server` — opening index.html as file:// will not work.");
+    console.error(err);
+  }
+}
+
+function highlight(uid){   // transient hover outline
+  if (map.getLayer && map.getLayer("lga-hl"))
+    map.setFilter("lga-hl", ["==", ["get","lga_uid"], uid || ""]);
+}
+function selectLga(uid){   // persistent selection: map outline + ranking row
+  SEL_UID = uid || "";
+  if (map.getLayer && map.getLayer("lga-sel"))
+    map.setFilter("lga-sel", ["==", ["get","lga_uid"], SEL_UID]);
+  document.querySelectorAll("#rankList .rk-row").forEach(r => {
+    const on = r.dataset.uid === SEL_UID;
+    r.classList.toggle("sel", on);
+    if (on) r.scrollIntoView({block:"nearest"});
+  });
+}
+function zoomTo(uid){
+  const bb = BBOX[uid];
+  // maxZoom keeps neighbouring LGAs in view so the next district stays pickable
+  if (bb) map.fitBounds(bb, {padding: 90, duration: 700, maxZoom: 8.5});
+  selectLga(uid);
+}
+function resetView(){
+  if (FULL_BOUNDS) map.fitBounds(FULL_BOUNDS, {padding: 60, duration: 600});
+  highlight("");
+  selectLga("");
+  document.getElementById("searchBox").value = "";
+}
+
+// ---- LGA details popup (shared by map clicks and ranking clicks) ----
+function showLgaPopup(p, lngLat){
+  const bars = [1,2,3,4].map(t=>{
+    const v = +p["risk_t"+t];
+    const d = t > 1 ? v - (+p["risk_t"+(t-1)]) : null;
+    const dTxt = d === null ? "" :
+      `<span style="color:${d > 0.01 ? "#8C171E" : d < -0.01 ? "#1B7339" : "#828282"};
+       font-size:11px"> ${d >= 0 ? "+" : ""}${d.toFixed(2)}</span>`;
+    return `<div class="fi-row"><span>t+${t}</span><span>${v.toFixed(2)}${dTxt}</span></div>
+            <div class="risk-bar"><div style="width:${Math.round(v*100)}%"></div></div>`;
+  }).join("");
+  // complete SHAP breakdown: dominant named, all 5 shown so the reader sees
+  // how close the competition was — colour-coded per domain
+  const fi = FI[p.lga_uid];
+  let drivers = "<i>n/a</i>", domLine = "";
+  if (fi){
+    const rows = DOMAINS.map(d => [d, fi[d] || 0]).sort((a,b) => b[1]-a[1]);
+    domLine = `<div style="margin:2px 0 4px">Dominant driver:
+      <b style="color:${DOM_COLOR[rows[0][0]]}">${DOM_LABEL[rows[0][0]]}</b></div>`;
+    drivers = rows.map(([k,v]) =>
+      `<div class="fi-row"><span>${DOM_LABEL[k]}</span><span><b>${(v*100).toFixed(0)}%</b></span></div>
+       <div class="fi-bar"><div style="width:${Math.round(v*100)}%;background:${DOM_COLOR[k]}"></div></div>`
+    ).join("");
+  }
+  new maplibregl.Popup({offset:8}).setLngLat(lngLat).setHTML(
+    `<h3>${p.lga_name}</h3>
+     <div style="color:#4e4e4e">pop. ${(+p.population).toLocaleString()} ·
+          IDSR ${p.idsr_code}</div>
+     <div style="margin-top:6px"><b>Predicted risk</b> (Δ vs previous week)</div>${bars}
+     <div style="margin-top:4px"><b>Model drivers (SHAP)</b></div>${domLine}${drivers}`).addTo(map);
+}
+
+// ---- risk ranking panel ----
+function deltaArrow(p, w){   // change vs the previous forecast week
+  if (w < 2) return `<span class="d n0">·</span>`;
+  const d = (+p["risk_t"+w]) - (+p["risk_t"+(w-1)]);
+  if (d > 0.01)  return `<span class="d up" title="+${d.toFixed(2)} vs t+${w-1}">▲</span>`;
+  if (d < -0.01) return `<span class="d dn" title="${d.toFixed(2)} vs t+${w-1}">▼</span>`;
+  return `<span class="d n0" title="±0.01 vs t+${w-1}">·</span>`;
+}
+function renderRanking(){
+  if (!GJ) return;
+  const w = cur();
+  document.getElementById("rankTitle").textContent = `Top LGAs — week t+${w}`;
+  const rows = GJ.features
+    .map(f => f.properties)
+    .sort((a,b) => (+b["risk_t"+w]) - (+a["risk_t"+w]));
+  document.getElementById("rankList").innerHTML = rows.map((p,i)=>{
+    const v = +p["risk_t"+w];
+    return `<div class="rk-row" data-uid="${p.lga_uid}" title="${p.lga_name} — click to zoom">
+       <span class="n"><span class="rk-sw" style="background:${riskColor(v)}"></span>${i+1}. ${p.lga_name}</span>
+       ${deltaArrow(p, w)}<span class="v">${v.toFixed(2)}</span></div>`;
+  }).join("");
+  selectLga(SEL_UID);   // keep the selected row marked across re-renders
+}
+const rankList = document.getElementById("rankList");
+rankList.addEventListener("click", e=>{
+  const row = e.target.closest(".rk-row");
+  if (!row) return;
+  zoomTo(row.dataset.uid);                      // zoom + persistent outline
+  const p = BYUID[row.dataset.uid];
+  if (p) showLgaPopup(p, [p.center_lon, p.center_lat]);   // and show its details
+});
+rankList.addEventListener("mouseover", e=>{     // hovering a row previews it on the map
+  const row = e.target.closest(".rk-row");
+  if (row) highlight(row.dataset.uid);
+});
+rankList.addEventListener("mouseout", ()=> highlight(""));
+
+// ---- search ----
+const searchBox = document.getElementById("searchBox");
+searchBox.addEventListener("change", e=>{
+  const f = BYNAME[e.target.value.trim().toLowerCase()];
+  if (f) zoomTo(f.properties.lga_uid);
+});
+// select existing text on focus so a new district can be typed straight away
+searchBox.addEventListener("focus", e=> e.target.select());
+
+// ---- reset view ----
+document.getElementById("resetView").addEventListener("click", resetView);
+
+// ---- exports ----
+function buildCsv(){
+  const cols = ["lga_uid","idsr_code","state","lga_name","population",
+                "risk_t1","risk_t2","risk_t3","risk_t4","risk_class_t4","run_date"];
+  const esc = v => { v = String(v ?? ""); return /[",\n]/.test(v) ? '"'+v.replaceAll('"','""')+'"' : v; };
+  const lines = [cols.join(",")];
+  GJ.features.forEach(f => lines.push(cols.map(c => esc(f.properties[c])).join(",")));
+  return lines.join("\n");
+}
+function download(name, blob){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+document.getElementById("expCsv").addEventListener("click", ()=>{
+  if (GJ) download(`lga_forecast_kano_${GJ.run_date}.csv`,
+                   new Blob([buildCsv()], {type:"text/csv"}));
+});
+document.getElementById("expGeo").addEventListener("click", ()=>{
+  if (GJ) download(`lga_forecast_kano_${GJ.run_date}.geojson`,
+                   new Blob([JSON.stringify(GJ)], {type:"application/geo+json"}));
+});
+document.getElementById("expPng").addEventListener("click", ()=>{
+  map.getCanvas().toBlob(b => download(`forecast_map_week_t${cur()}.png`, b), "image/png");
+});
+
+map.on("load", () => {
+  loadData();
+
+  const tip = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8});
+  map.on("mousemove", "lga-fill", e => {
+    map.getCanvas().style.cursor = "pointer";
+    const p = e.features[0].properties;
+    highlight(p.lga_uid);
+    let html;
+    if (INS.active && FI[p.lga_uid]){   // insights: the COMPLETE SHAP breakdown —
+      const fi = FI[p.lga_uid];         // map answers "what dominates?", tooltip
+      const rows = DOMAINS.map(d => [d, fi[d] || 0])   // "how close was the competition?"
+        .sort((a,b) => b[1]-a[1]);
+      const dom = rows[0][0];
+      html = `<b>${p.lga_name}</b><br>
+        Dominant driver: <b style="color:${DOM_COLOR[dom]}">${DOM_LABEL[dom]}</b>` +
+        rows.map(([d,v]) =>
+          `<br><span style="color:${DOM_COLOR[d]}">■</span> ${DOM_LABEL[d]}
+           <b>${(v*100).toFixed(0)}%</b>`).join("");
+    } else {
+      const w = cur(), base = +p["risk_t"+w];
+      const body = SCEN.active && RATIO[p.lga_uid]
+        ? `scenario: <b>${adjRisk(p, w).toFixed(2)}</b> · baseline ${base.toFixed(2)}`
+        : `<b>${base.toFixed(2)}</b> (${p["risk_class_t4"]} at t+4)`;
+      html = `<b>${p.lga_name}</b><br>Week t+${w}: ${body}`;
+    }
+    tip.setLngLat(e.lngLat).setHTML(html).addTo(map);
+  });
+  map.on("mouseleave", "lga-fill", () => {
+    map.getCanvas().style.cursor = "";
+    highlight("");
+    tip.remove();
+  });
+  map.on("click", "lga-fill", e => {
+    const p = e.features[0].properties;
+    selectLga(p.lga_uid);   // map click selects too — ranking row follows
+    if (SCEN.active && SP && SP.lgas[p.lga_uid]){  // clicking an LGA sets the chart focus
+      SCEN.focus = p.lga_uid;
+      document.getElementById("focusSel").value = p.lga_uid;
+      drawCharts(); updateDelta();
+    }
+    if (INS.active && SP && SP.lgas[p.lga_uid]){   // same in Model Insights
+      INS.focus = p.lga_uid;
+      document.getElementById("insFocusSel").value = p.lga_uid;
+      drawFIChart(); drawBetaChart();
+    }
+    showLgaPopup(p, e.lngLat);
+  });
+
+  wireControls();
+  wireScenario();
+  wireInsights();
+});
+
+map.on("error", e => {
+  const msg = (e && e.error && e.error.message) || "";
+  if (/style|Failed to fetch|NetworkError/i.test(msg) && !GJ)
+    console.warn("Basemap style issue:", msg);
+});
+
+// Re-add the LGA layers every time a new base map finishes loading.
+// One persistent listener (not a per-click `once`, which stacks up and
+// misfires); `diff:false` forces a full reload so `style.load` always fires
+// — otherwise switching between similar Carto styles is diffed silently and
+// the data layers are dropped.
+map.on("style.load", () => {
+  addDataLayers();
+  quietBasemap();
+  if (SCEN.active) applyScenarioToMap();   // feature-state is lost on full style reload
+  if (INS.active)  applyInsightsToMap();
+  selectLga(SEL_UID);                      // selection survives base-map switches
+  setWeek(cur());
+});
+
+document.getElementById("baseSel").addEventListener("change", e => {
+  map.setStyle(STYLES[e.target.value], { diff: false });
+});
+
+// ---- Scenario Lab ----
+function weeklyRatios(b, s){
+  const perWeek = Math.round(7 / 0.25);            // 28 RK4 samples per forecast week
+  const out = [];
+  for (let w = 0; w < 4; w++){
+    let sb = 0, ss = 0;
+    for (let i = w*perWeek; i < (w+1)*perWeek; i++){ sb += b.I[i]; ss += s.I[i]; }
+    out.push(sb > 1e-9 ? ss/sb : 1);
+  }
+  return out;
+}
+function adjRisk(p, w){   // scenario-adjusted risk, clamped [0,1]
+  const r = RATIO[p.lga_uid];
+  return Math.min(1, Math.max(0, (+p["risk_t"+w]) * (r ? r[w-1] : 1)));
+}
+function applyScenarioToMap(){
+  if (!GJ || !map.getSource("lga")) return;
+  GJ.features.forEach(f => {
+    const p = f.properties;
+    if (!RATIO[p.lga_uid]) return;
+    map.setFeatureState({source:"lga", id:p.lga_uid},
+      {r1:adjRisk(p,1), r2:adjRisk(p,2), r3:adjRisk(p,3), r4:adjRisk(p,4)});
+  });
+}
+function recompute(){
+  if (!SP) return;
+  const f = SEIR.betaFactor(SCEN);
+  document.getElementById("betaOut").textContent = "× " + f.toFixed(2);
+  const t0 = performance.now();
+  for (const uid in SP.lgas){
+    SCENR[uid] = SEIR.simulate(SP.lgas[uid],
+      {betaFactor: f, vaccBoost: SCEN.vaccBoost, startDoy: START_DOY});
+    RATIO[uid] = weeklyRatios(BASE[uid], SCENR[uid]);
+  }
+  document.getElementById("perfOut").textContent =
+    (performance.now()-t0).toFixed(1) + " ms / 44 LGAs";
+  applyScenarioToMap();
+  if (map.getLayer("lga-fill"))
+    map.setPaintProperty("lga-fill","fill-color", fillExpr(cur()));
+  drawCharts(); updateDelta();
+}
+function focusSeries(){   // aggregates for the chart: state total or single LGA
+  const uids = SCEN.focus === "__total__" ? Object.keys(SP.lgas) : [SCEN.focus];
+  const t = BASE[uids[0]].t, n = t.length;
+  const Ib = new Array(n).fill(0), Is = new Array(n).fill(0),
+        Bb = new Array(n).fill(0), Bs = new Array(n).fill(0);
+  let pop = 0;
+  uids.forEach(u => {
+    const b = BASE[u], s = SCENR[u] || b, w = SP.lgas[u].population;
+    pop += w;
+    for (let i = 0; i < n; i++){
+      Ib[i] += b.I[i]; Is[i] += s.I[i];
+      Bb[i] += b.beta[i]*w; Bs[i] += s.beta[i]*w;   // population-weighted β
+    }
+  });
+  for (let i = 0; i < n; i++){ Bb[i] /= pop; Bs[i] /= pop; }
+  return {t, Ib, Is, Bb, Bs};
+}
+function updateDelta(){
+  const uids = SCEN.focus === "__total__" ? Object.keys(SP.lgas) : [SCEN.focus];
+  let cb = 0, cs = 0;
+  uids.forEach(u => { cb += BASE[u].C.at(-1); cs += (SCENR[u]||BASE[u]).C.at(-1); });
+  const d = cb > 0 ? (cs-cb)/cb : 0;
+  const el = document.getElementById("deltaOut");
+  el.textContent = (d >= 0 ? "+" : "") + (d*100).toFixed(1) + "%";
+  el.style.color = Math.abs(d) < 0.005 ? "#00205C" : (d > 0 ? "#8C171E" : "#1B7339");
+}
+const fmtTick = v => v >= 1000 ? (v/1000).toFixed(1)+"k"
+                   : v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+function svgChart(el, t, series, opts){
+  const W = +el.getAttribute("width"), H = +el.getAttribute("height");
+  const mL = 34, mR = 6, mT = 6, mB = opts.xAxis ? 16 : 6;
+  let lo = opts.zero ? 0 : Infinity, hi = -Infinity;
+  series.forEach(s => s.y.forEach(v => { if (v < lo) lo = v; if (v > hi) hi = v; }));
+  if (hi - lo < 1e-9) hi = lo + 1;
+  const pad = (hi - lo) * 0.06; hi += pad; if (!opts.zero) lo -= pad;
+  const X = x => mL + (x - t[0]) / (t[t.length-1] - t[0]) * (W - mL - mR);
+  const Y = v => H - mB - (v - lo) / (hi - lo) * (H - mT - mB);
+  let g = "";
+  if (!opts.noBand){   // shaded band = currently selected forecast week
+    const w = cur();
+    g += `<rect x="${X(7*(w-1)).toFixed(1)}" y="${mT}" width="${(X(7*w)-X(7*(w-1))).toFixed(1)}"
+          height="${H-mT-mB}" fill="#009ADE" opacity="0.08"/>`;
+  }
+  [lo, (lo+hi)/2, hi].forEach(v => {
+    g += `<line x1="${mL}" x2="${W-mR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"
+          stroke="#E6E7E8"/><text x="${mL-3}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end"
+          font-size="9" fill="#828282">${fmtTick(v)}</text>`;
+  });
+  if (opts.xAxis) [0,7,14,21,28].forEach(d =>
+    g += `<text x="${X(d).toFixed(1)}" y="${H-4}" text-anchor="middle" font-size="9"
+          fill="#828282">${d === 0 ? "day 0" : d}</text>`);
+  series.forEach(s => {
+    const p = s.y.map((v,i) => (i ? "L" : "M") + X(t[i]).toFixed(1) + "," + Y(v).toFixed(1)).join("");
+    g += `<path d="${p}" fill="none" stroke="${s.color}" stroke-width="${s.width}"
+          ${s.dash ? `stroke-dasharray="${s.dash}"` : ""}/>`;
+  });
+  el.innerHTML = g;
+}
+function drawCharts(){
+  if (!SP || !Object.keys(BASE).length) return;
+  const s = focusSeries();
+  svgChart(document.getElementById("chartI"), s.t, [
+    {y:s.Ib, color:"#828282", dash:"4 3", width:1.4},
+    {y:s.Is, color:"#009ADE", width:2}], {zero:true, xAxis:true});
+  svgChart(document.getElementById("chartB"), s.t, [
+    {y:s.Bb, color:"#828282", dash:"4 3", width:1.2},
+    {y:s.Bs, color:"#009ADE", width:1.6}], {zero:false, xAxis:false});
+}
+function setScenInputs(){   // reflect SCEN into the controls
+  const set = (id, v, txt) => { document.getElementById(id).value = v;
+                                document.getElementById(id+"V").textContent = txt; };
+  set("scDust", SCEN.dust, SCEN.dust.toFixed(2));
+  set("scTemp", SCEN.temperature, SCEN.temperature.toFixed(2));
+  set("scHum",  SCEN.humidity, SCEN.humidity.toFixed(2));
+  set("scUrb",  SCEN.urbanization, SCEN.urbanization.toFixed(2));
+  set("scVacc", SCEN.vaccBoost, "+" + SCEN.vaccBoost + " pts");
+  document.getElementById("scConflict").value = SCEN.conflict;
+  document.getElementById("scBorder").checked = SCEN.borderClosed;
+}
+function clearScenario(){
+  Object.assign(SCEN, {dust:0, temperature:0, humidity:0, urbanization:0,
+                       vaccBoost:0, conflict:"none", borderClosed:false});
+}
+function applyPreset(p){
+  clearScenario();
+  if (p === "dust")     Object.assign(SCEN, {dust:1, humidity:-0.5});
+  if (p === "vacc")     SCEN.vaccBoost = 40;
+  if (p === "conflict") Object.assign(SCEN, {conflict:"severe", borderClosed:true});
+  setScenInputs(); recompute();
+}
+function setTab(name){
+  SCEN.active = name === "scenario";
+  INS.active  = name === "insights";
+  document.querySelectorAll("#tabs .tab").forEach(b =>
+    b.classList.toggle("on", b.dataset.tab === name));
+  document.getElementById("ranking").style.display  = name === "forecast" ? "" : "none";
+  document.getElementById("scenario").style.display = SCEN.active ? "" : "none";
+  document.getElementById("insights").style.display = INS.active ? "" : "none";
+  document.getElementById("legScen").style.display  = SCEN.active ? "" : "none";
+  document.getElementById("legRisk").style.display  = INS.active ? "none" : "";
+  document.getElementById("legIns").style.display   = INS.active ? "" : "none";
+  document.getElementById("controls").style.display = INS.active ? "none" : "flex"; // SHAP is static
+  if (SCEN.active) recompute();
+  if (INS.active){ applyInsightsToMap(); renderInsights(); }
+  setWeek(cur());   // re-applies the fill expression for the active mode
+}
+function wireScenario(){
+  const bind = (id, key, fmt) => {
+    const el = document.getElementById(id), out = document.getElementById(id+"V");
+    el.addEventListener("input", () => {
+      SCEN[key] = +el.value; out.textContent = fmt(+el.value); recompute();
+    });
+  };
+  bind("scDust", "dust",         v => v.toFixed(2));
+  bind("scTemp", "temperature",  v => v.toFixed(2));
+  bind("scHum",  "humidity",     v => v.toFixed(2));
+  bind("scUrb",  "urbanization", v => v.toFixed(2));
+  bind("scVacc", "vaccBoost",    v => "+" + v + " pts");
+  document.getElementById("scConflict").addEventListener("change",
+    e => { SCEN.conflict = e.target.value; recompute(); });
+  document.getElementById("scBorder").addEventListener("change",
+    e => { SCEN.borderClosed = e.target.checked; recompute(); });
+  document.getElementById("focusSel").addEventListener("change",
+    e => { SCEN.focus = e.target.value; drawCharts(); updateDelta(); });
+  document.getElementById("scReset").addEventListener("click",
+    () => { clearScenario(); setScenInputs(); recompute(); });
+  document.querySelectorAll(".sc-presets button[data-preset]").forEach(b =>
+    b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+  document.querySelectorAll("#tabs .tab").forEach(b =>
+    b.addEventListener("click", () => setTab(b.dataset.tab)));
+}
+
+// ---- Model Insights ----
+function domShares(uid){   // SHAP shares for an LGA, or the state average
+  return uid === "__total__" ? FI_AVG : (FI[uid] || null);
+}
+function applyInsightsToMap(){   // static per-LGA SHAP feature-state (dominant idx + shares)
+  if (!GJ || !map.getSource("lga")) return;
+  GJ.features.forEach(f => {
+    const uid = f.properties.lga_uid, fi = FI[uid];
+    if (!fi) return;
+    const st = { dom: DOMAINS.reduce((m,d,i) => fi[d] > fi[DOMAINS[m]] ? i : m, 0) };
+    DOMAINS.forEach(d => st["fi_" + d] = fi[d] || 0);
+    map.setFeatureState({source:"lga", id: uid}, st);
+  });
+}
+function maxShare(dom){
+  return Math.max(...Object.values(FI).map(v => v[dom] || 0));
+}
+function insightsFillExpr(){
+  if (!INS.domain){   // dominant driver — categorical
+    const m = ["match", ["coalesce", ["feature-state","dom"], -1]];
+    DOMAINS.forEach((d,i) => m.push(i, DOM_COLOR[d]));
+    m.push(NO_DATA);
+    return m;
+  }
+  const hi = Math.max(0.05, maxShare(INS.domain));   // share — sequential blues
+  return ["interpolate", ["linear"],
+          ["coalesce", ["feature-state", "fi_" + INS.domain], 0],
+          0, "#DDEFF9", hi, "#045B81"];
+}
+function renderInsLegend(){
+  const rows = document.getElementById("legInsRows");
+  const title = document.getElementById("legInsTitle");
+  if (!INS.domain){
+    title.textContent = "Dominant model driver (SHAP)";
+    rows.innerHTML = DOMAINS.map(d =>
+      `<div class="lg-row"><span class="lg-sw" style="background:${DOM_COLOR[d]}"></span>
+       <span>${DOM_LABEL[d]}</span></div>`).join("");
+  } else {
+    const hi = Math.max(0.05, maxShare(INS.domain));
+    title.textContent = `SHAP share — ${DOM_LABEL[INS.domain]}`;
+    rows.innerHTML =
+      `<div class="lg-grad" style="background:linear-gradient(to right,#DDEFF9,#045B81)"></div>
+       <div class="lg-gradlab"><span>0%</span><span>${(hi*100).toFixed(0)}%</span></div>`;
+  }
+}
+function drawFIChart(){
+  const el = document.getElementById("chartFI");
+  const sh = domShares(INS.focus);
+  if (!sh) return;
+  const W = 302, rowH = 29, mL = 108, mR = 34, barH = 13;
+  const isLga = INS.focus !== "__total__";
+  const order = [...DOMAINS].sort((a,b) => (sh[b]||0) - (sh[a]||0));
+  const hi = Math.max(...order.map(d => Math.max(sh[d]||0, FI_AVG[d]||0))) * 1.08;
+  const X = v => mL + v / hi * (W - mL - mR);
+  let g = "";
+  order.forEach((d,i) => {
+    const y = 6 + i*rowH, v = sh[d] || 0;
+    g += `<text x="${mL-6}" y="${y+barH-3}" text-anchor="end" font-size="10"
+          fill="#333">${DOM_LABEL[d]}</text>
+          <rect x="${mL}" y="${y}" width="${(X(v)-mL).toFixed(1)}" height="${barH}"
+          fill="${DOM_COLOR[d]}" opacity="0.85" rx="2"/>
+          <text x="${(X(v)+4).toFixed(1)}" y="${y+barH-3}" font-size="10" font-weight="700"
+          fill="#00205C">${(v*100).toFixed(0)}%</text>`;
+    if (isLga){   // state-average marker ◆
+      const xa = X(FI_AVG[d] || 0);
+      g += `<path d="M${xa.toFixed(1)},${y-2} l4,${barH/2+2} l-4,${barH/2+2} l-4,-${barH/2+2} z"
+            fill="none" stroke="#00205C" stroke-width="1.2"/>`;
+    }
+  });
+  el.innerHTML = g;
+  const name = isLga ? SP.lgas[INS.focus].lga_name : "Kano State";
+  document.getElementById("fiCap").innerHTML = isLga
+    ? `<b>${name}</b> SHAP shares · ◆ = state average`
+    : `<b>${name}</b> — average SHAP share across the 44 LGAs`;
+}
+function drawBetaChart(){
+  const el = document.getElementById("chartBeta");
+  const uids = INS.focus === "__total__" ? Object.keys(SP.lgas) : [INS.focus];
+  const t = BASE[uids[0]].t, n = t.length;
+  const B = new Array(n).fill(0);
+  let pop = 0;
+  uids.forEach(u => { const w = SP.lgas[u].population; pop += w;
+    for (let i = 0; i < n; i++) B[i] += BASE[u].beta[i] * w; });
+  for (let i = 0; i < n; i++) B[i] /= pop;
+  const series = [{y:B, color:"#009ADE", width:2}];
+  if (INS.focus !== "__total__"){   // grey dashed = state mean, for comparison
+    const SB = new Array(n).fill(0); let sp2 = 0;
+    Object.keys(SP.lgas).forEach(u => { const w = SP.lgas[u].population; sp2 += w;
+      for (let i = 0; i < n; i++) SB[i] += BASE[u].beta[i] * w; });
+    for (let i = 0; i < n; i++) SB[i] /= sp2;
+    series.unshift({y:SB, color:"#828282", dash:"4 3", width:1.4});
+  }
+  svgChart(el, t, series, {zero:false, xAxis:true, noBand:true});
+  if (INS.focus === "__total__"){
+    document.getElementById("betaCap").innerHTML =
+      `<b>β(t)</b> next 28 d — population-weighted state mean (harmattan forcing)`;
+  } else {
+    const p = SP.lgas[INS.focus];
+    document.getElementById("betaCap").innerHTML =
+      `<b>β(t)</b> ${p.lga_name} (blue) vs state mean (dashed) · β₀ ${p.beta0.toFixed(2)},
+       amp ${p.amp.toFixed(2)}, peak doy ${p.peak_doy} · R₀ ≈ β₀/γ = ${(p.beta0/p.gamma).toFixed(1)}`;
+  }
+}
+function renderInsights(){
+  if (!SP || !FI_AVG) return;
+  document.querySelectorAll("#domChips button").forEach(b =>
+    b.classList.toggle("on", b.dataset.dom === INS.domain));
+  renderInsLegend();
+  drawFIChart();
+  drawBetaChart();
+  if (map.getLayer("lga-fill"))
+    map.setPaintProperty("lga-fill", "fill-color", insightsFillExpr());
+}
+function wireInsights(){
+  const chips = document.getElementById("domChips");
+  DOMAINS.forEach(d => chips.insertAdjacentHTML("beforeend",
+    `<button class="sm" data-dom="${d}"
+     style="border-color:${DOM_COLOR[d]}">${DOM_LABEL[d].replace("Vaccination coverage","Vaccination").replace("Population density","Pop. density")}</button>`));
+  chips.addEventListener("click", e => {
+    const b = e.target.closest("button[data-dom]");
+    if (!b) return;
+    INS.domain = b.dataset.dom;
+    renderInsights();
+  });
+  document.getElementById("insFocusSel").addEventListener("change", e => {
+    INS.focus = e.target.value; drawFIChart(); drawBetaChart();
+  });
+}
+
+// ---- time slider + animation ----
+const slider = document.getElementById("weekSlider");
+const label  = document.getElementById("weekLabel");
+const playBtn = document.getElementById("playBtn");
+const cur = () => +slider.value;
+let timer = null;
+
+function setWeek(w){
+  slider.value = w;
+  label.textContent = `Forecast: week t+${w}`;
+  document.getElementById("legWeek").textContent = `week t+${w}`;
+  document.querySelectorAll("#ticks span").forEach(s =>
+    s.classList.toggle("on", +s.dataset.w === +w));
+  if (map.getLayer && map.getLayer("lga-fill"))
+    map.setPaintProperty("lga-fill","fill-color", fillExpr(w));
+  renderRanking();
+  if (SCEN.active) drawCharts();   // moves the current-week band on the chart
+}
+function wireControls(){
+  slider.addEventListener("input", () => setWeek(cur()));
+  document.getElementById("ticks").addEventListener("click", e => {
+    if (e.target.dataset.w) setWeek(+e.target.dataset.w);
+  });
+  playBtn.addEventListener("click", () => {
+    if (timer){ clearInterval(timer); timer=null; playBtn.textContent="▶ Play"; return; }
+    playBtn.textContent = "⏸ Stop";
+    timer = setInterval(() => setWeek(cur() % 4 + 1), 1200);
+  });
+  setWeek(1);
+}
+</script>
+</body>
+</html>

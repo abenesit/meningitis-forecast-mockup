@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 950" font-family="Helvetica, Arial, sans-serif">
+<rect width="1600" height="950" fill="#FFFFFF"/>
+<text x="36" y="58" font-size="40" fill="#00205C" font-weight="bold">Design Overview</text>
+<text x="36" y="82" font-size="15" fill="#4E4E4E">Meningitis Forecasting &amp; Decision Support Platform — main dashboard layout</text>
+<rect x="30" y="100" width="1540" height="820" fill="#EDEDED" stroke="#333" stroke-width="1.5"/>
+<rect x="70" y="130" width="880" height="80" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="510.0" y="176.3" font-size="18" fill="#1A1A1A" text-anchor="middle">Application title — Meningitis outbreak forecast (4-week horizon)</text>
+<rect x="1180" y="130" width="350" height="60" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="1355.0" y="165.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Base map switch (OSM / satellite / blank)</text>
+<rect x="470" y="250" width="640" height="48" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="790.0" y="279.6" font-size="16" fill="#1A1A1A" text-anchor="middle">Search district / country</text>
+<rect x="70" y="250" width="320" height="170" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="230.0" y="320.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Description panel:</text>
+<text x="230.0" y="340.25" font-size="15" fill="#1A1A1A" text-anchor="middle">forecast summary, data sources,</text>
+<text x="230.0" y="360.25" font-size="15" fill="#1A1A1A" text-anchor="middle">last model update</text>
+<rect x="70" y="450" width="220" height="48" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="180.0" y="478.9" font-size="14" fill="#1A1A1A" text-anchor="middle">Default view button</text>
+<rect x="70" y="516" width="150" height="52" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="145.0" y="537.4" font-size="14" fill="#1A1A1A" text-anchor="middle">Zoom in / out</text>
+<text x="145.0" y="556.4" font-size="14" fill="#1A1A1A" text-anchor="middle">buttons</text>
+<text x="760" y="560" font-size="56" fill="#1A1A1A" text-anchor="middle">Choropleth forecast map</text>
+<text x="760" y="595" font-size="18" fill="#4E4E4E" text-anchor="middle">(district-level predicted risk, WHO Blues ramp)</text>
+<rect x="560" y="640" width="400" height="52" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="760.0" y="661.4" font-size="14" fill="#1A1A1A" text-anchor="middle">Hover tooltip / click popup: district details,</text>
+<text x="760.0" y="680.4" font-size="14" fill="#1A1A1A" text-anchor="middle">risk drivers, epi curve</text>
+<rect x="390" y="790" width="560" height="52" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="670.0" y="821.6" font-size="16" fill="#1A1A1A" text-anchor="middle">Time slider — weeks t+1 … t+4</text>
+<rect x="970" y="790" width="170" height="52" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="1055.0" y="811.4" font-size="14" fill="#1A1A1A" text-anchor="middle">Play / stop</text>
+<text x="1055.0" y="830.4" font-size="14" fill="#1A1A1A" text-anchor="middle">animation</text>
+<rect x="1180" y="250" width="350" height="240" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="1355.0" y="345.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Tabs / switches:</text>
+<text x="1355.0" y="365.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Forecast map | Scenario Lab |</text>
+<text x="1355.0" y="385.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Model insights (feature importance,</text>
+<text x="1355.0" y="405.25" font-size="15" fill="#1A1A1A" text-anchor="middle">SEIR, β(t)) | Risk drivers</text>
+<rect x="1180" y="520" width="350" height="150" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="1355.0" y="590.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Risk ranking panel</text>
+<text x="1355.0" y="610.25" font-size="15" fill="#1A1A1A" text-anchor="middle">(top districts, country filter)</text>
+<rect x="1180" y="700" width="350" height="120" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="1355.0" y="755.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Legend — risk classes</text>
+<text x="1355.0" y="775.25" font-size="15" fill="#1A1A1A" text-anchor="middle">+ no data (grey)</text>
+<rect x="70" y="850" width="180" height="48" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="160.0" y="879.25" font-size="15" fill="#1A1A1A" text-anchor="middle">Scale bar</text>
+<rect x="940" y="860" width="200" height="48" fill="#FDE5C2" stroke="#4E4E4E" stroke-width="1.2"/>
+<text x="1040.0" y="879.55" font-size="13" fill="#1A1A1A" text-anchor="middle">Export / download</text>
+<text x="1040.0" y="897.55" font-size="13" fill="#1A1A1A" text-anchor="middle">(PNG, CSV, GeoJSON)</text>
+</svg>

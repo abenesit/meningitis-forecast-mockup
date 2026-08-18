@@ -1,0 +1,74 @@
+# Meningitis Forecasting & Decision Support Platform — mockup
+
+Pilote **Nigeria / Kano State (44 LGAs)** · architecture statique sans backend
+(voir `docs/architecture.svg`). **Toutes les valeurs épidémiologiques sont
+synthétiques** ; clés, noms et frontières proviennent du WHO AFRO GDB
+(update 41526).
+
+## Lancer en local
+```bash
+python3 -m http.server 8000
+# puis http://localhost:8000
+```
+(un serveur est nécessaire : `fetch()` ne lit pas les fichiers en `file://`)
+
+## Déployer sur GitHub Pages
+1. Pousser le repo (voir ci-dessous).
+2. GitHub → Settings → Pages → Source : `Deploy from a branch`,
+   branche `main`, dossier `/ (root)`.
+3. L'app est servie sur `https://<user>.github.io/meningitis-forecast-mockup/`.
+
+## Structure
+```
+index.html                 # app MapLibre (onglets Forecast | Scenario Lab, slider t+1..t+4,
+                           #   popups, légende, ranking, exports)
+js/seir.js                 # solveur SEIR RK4 (dt=0.25 j) — module partagé navigateur/Node
+data/                      # les 3 artefacts du contrat (docs/schema.md)
+pipeline/make_fixtures_v2.py   # générateur (--state KATSINA, SOKOTO, ...)
+pipeline/pqlite.py             # lecteur Parquet pur Python (aucune dépendance)
+pipeline/validate_seir.py      # validation js/seir.js vs scipy solve_ivp (traçabilité méthodes)
+docs/schema.md             # contrat de données v2
+docs/architecture.svg      # architecture 3 couches
+docs/design_overview.svg   # wireframe du dashboard
+```
+
+## Validation scientifique du solveur
+```bash
+python pipeline/validate_seir.py
+```
+Confronte `js/seir.js` (RK4, dt=0.25 j) à `scipy.integrate.solve_ivp` (RK45,
+rtol 1e-9) sur 3 LGAs × 3 scénarios, 28 j — erreur relative max **1.4×10⁻⁷**
+(critère <1 % largement tenu). Élément citable dans la section méthodes.
+Nécessite `node` sur le PATH et `scipy`.
+
+## Étapes suivantes (feuille de route)
+- [x] v0.3 : recherche LGA, risk ranking panel (tri par semaine, clic → zoom),
+      export CSV / GeoJSON / PNG
+- [x] v0.4 : Scenario Lab — solveur SEIR RK4 en JS (`js/seir.js`), 7 entrées de
+      risque (4 sliders climat/urbanisation −1..+1, vaccination +0..40 pts,
+      conflit, fermeture frontières), carte scénario risk_t × ratio(I_scén/I_base)
+      borné [0,1], chart I(t) baseline vs scénario + courbe β(t), focus État ↔ LGA,
+      presets démo, validé contre `scipy.integrate.solve_ivp` (1.4×10⁻⁷ ≪ 1 %).
+      ⚠ Coefficients des sliders illustratifs, non calibrés (disclaimer dans l'UI).
+- [x] v0.5 : onglet Model Insights — bar chart SHAP 5 domaines (focus LGA avec
+      marqueurs ◆ moyenne État, ou agrégat État), carte driver dominant /
+      part SHAP par domaine (chips), courbe β(t) LGA vs moyenne État pondérée
+      population (β₀, amp, peak doy, R₀≈β₀/γ), tooltip top-3 drivers,
+      clic carte → focus. SHAP synthétique (somme=1, fixtures).
+- [x] v0.5.1 : revue carto — 5 classes séquentielles (seuils 0.2/0.4/0.6/0.8,
+      distribution vérifiée 32/39/18/7/5 %), légende avec indication explicite
+      lower→higher + rampe, fond de carte apaisé (Carto light par défaut,
+      labels atténués, masque hors-Kano), frontières LGA fines, panneau
+      « Top LGAs » intégré à la carte (hover→highlight, clic→zoom+sélection
+      persistante+popup, flèches ▲▼ vs semaine précédente), libellé
+      « Forecast: week t+N » proéminent.
+- [x] v0.5.2 : revue symbologie qualitative — palette drivers color-vision-safe
+      (type Tol : bleu/orange/teal/violet/olive, clarté égalisée, saturation
+      modérée, plus de paire rouge+vert ; la teinte code l'identité, pas la
+      magnitude), légende « Dominant model driver (SHAP) », fond encore apaisé
+      (labels 35 %, masque 65 %), clic/hover LGA → décomposition SHAP complète
+      (driver dominant nommé + les 5 parts triées, mini-barres colorées) —
+      la carte répond « qu'est-ce qui domine ? », le popup « la compétition
+      était-elle serrée ? ».
+- [ ] Extension multi-États (TopoJSON + simplification au-delà de ~300 LGAs)
+- [ ] Valider les seuils 0.2/0.4/0.6/0.8 avec la convention NCDC/WHO définitive

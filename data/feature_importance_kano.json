@@ -1,0 +1,322 @@
+{
+ "run_date": "2026-08-17",
+ "model": "synthetic-fixture",
+ "unit": "mean_abs_shap_normalised",
+ "categories": [
+  "climate",
+  "conflict",
+  "vaccination_coverage",
+  "epi_history",
+  "population_density"
+ ],
+ "lgas": {
+  "NG001020001000000000": {
+   "climate": 0.3406,
+   "conflict": 0.0738,
+   "vaccination_coverage": 0.3523,
+   "epi_history": 0.1852,
+   "population_density": 0.0481
+  },
+  "NG001020002000000000": {
+   "climate": 0.242,
+   "conflict": 0.1238,
+   "vaccination_coverage": 0.2049,
+   "epi_history": 0.1635,
+   "population_density": 0.2658
+  },
+  "NG001020003000000000": {
+   "climate": 0.3024,
+   "conflict": 0.2041,
+   "vaccination_coverage": 0.2281,
+   "epi_history": 0.1794,
+   "population_density": 0.0859
+  },
+  "NG001020004000000000": {
+   "climate": 0.176,
+   "conflict": 0.3684,
+   "vaccination_coverage": 0.1326,
+   "epi_history": 0.0685,
+   "population_density": 0.2545
+  },
+  "NG001020005000000000": {
+   "climate": 0.2469,
+   "conflict": 0.13,
+   "vaccination_coverage": 0.0597,
+   "epi_history": 0.3608,
+   "population_density": 0.2026
+  },
+  "NG001020006000000000": {
+   "climate": 0.0278,
+   "conflict": 0.2154,
+   "vaccination_coverage": 0.3203,
+   "epi_history": 0.1056,
+   "population_density": 0.3309
+  },
+  "NG001020007000000000": {
+   "climate": 0.0461,
+   "conflict": 0.1827,
+   "vaccination_coverage": 0.2428,
+   "epi_history": 0.0909,
+   "population_density": 0.4374
+  },
+  "NG001020008000000000": {
+   "climate": 0.2351,
+   "conflict": 0.2288,
+   "vaccination_coverage": 0.2321,
+   "epi_history": 0.2013,
+   "population_density": 0.1027
+  },
+  "NG001020009000000000": {
+   "climate": 0.1863,
+   "conflict": 0.2806,
+   "vaccination_coverage": 0.2054,
+   "epi_history": 0.115,
+   "population_density": 0.2127
+  },
+  "NG001020010000000000": {
+   "climate": 0.2564,
+   "conflict": 0.2389,
+   "vaccination_coverage": 0.0961,
+   "epi_history": 0.1754,
+   "population_density": 0.2331
+  },
+  "NG001020011000000000": {
+   "climate": 0.152,
+   "conflict": 0.0338,
+   "vaccination_coverage": 0.2984,
+   "epi_history": 0.352,
+   "population_density": 0.1638
+  },
+  "NG001020012000000000": {
+   "climate": 0.1013,
+   "conflict": 0.2312,
+   "vaccination_coverage": 0.1521,
+   "epi_history": 0.1678,
+   "population_density": 0.3475
+  },
+  "NG001020013000000000": {
+   "climate": 0.2717,
+   "conflict": 0.0246,
+   "vaccination_coverage": 0.3487,
+   "epi_history": 0.1037,
+   "population_density": 0.2513
+  },
+  "NG001020014000000000": {
+   "climate": 0.0413,
+   "conflict": 0.4127,
+   "vaccination_coverage": 0.1989,
+   "epi_history": 0.0967,
+   "population_density": 0.2503
+  },
+  "NG001020015000000000": {
+   "climate": 0.2607,
+   "conflict": 0.1905,
+   "vaccination_coverage": 0.3039,
+   "epi_history": 0.0205,
+   "population_density": 0.2243
+  },
+  "NG001020016000000000": {
+   "climate": 0.1923,
+   "conflict": 0.2887,
+   "vaccination_coverage": 0.0333,
+   "epi_history": 0.2932,
+   "population_density": 0.1926
+  },
+  "NG001020017000000000": {
+   "climate": 0.1432,
+   "conflict": 0.1193,
+   "vaccination_coverage": 0.1618,
+   "epi_history": 0.301,
+   "population_density": 0.2747
+  },
+  "NG001020018000000000": {
+   "climate": 0.0736,
+   "conflict": 0.107,
+   "vaccination_coverage": 0.3795,
+   "epi_history": 0.1088,
+   "population_density": 0.331
+  },
+  "NG001020019000000000": {
+   "climate": 0.2278,
+   "conflict": 0.2048,
+   "vaccination_coverage": 0.2065,
+   "epi_history": 0.2178,
+   "population_density": 0.1431
+  },
+  "NG001020020000000000": {
+   "climate": 0.178,
+   "conflict": 0.2549,
+   "vaccination_coverage": 0.2571,
+   "epi_history": 0.091,
+   "population_density": 0.219
+  },
+  "NG001020021000000000": {
+   "climate": 0.2763,
+   "conflict": 0.2478,
+   "vaccination_coverage": 0.1956,
+   "epi_history": 0.1553,
+   "population_density": 0.125
+  },
+  "NG001020022000000000": {
+   "climate": 0.3005,
+   "conflict": 0.1135,
+   "vaccination_coverage": 0.2339,
+   "epi_history": 0.2783,
+   "population_density": 0.0737
+  },
+  "NG001020023000000000": {
+   "climate": 0.3347,
+   "conflict": 0.2457,
+   "vaccination_coverage": 0.2101,
+   "epi_history": 0.048,
+   "population_density": 0.1615
+  },
+  "NG001020024000000000": {
+   "climate": 0.1954,
+   "conflict": 0.2268,
+   "vaccination_coverage": 0.1632,
+   "epi_history": 0.1436,
+   "population_density": 0.271
+  },
+  "NG001020025000000000": {
+   "climate": 0.1013,
+   "conflict": 0.1307,
+   "vaccination_coverage": 0.1818,
+   "epi_history": 0.2263,
+   "population_density": 0.3598
+  },
+  "NG001020026000000000": {
+   "climate": 0.2466,
+   "conflict": 0.2955,
+   "vaccination_coverage": 0.0195,
+   "epi_history": 0.1734,
+   "population_density": 0.265
+  },
+  "NG001020027000000000": {
+   "climate": 0.17,
+   "conflict": 0.2707,
+   "vaccination_coverage": 0.2985,
+   "epi_history": 0.0758,
+   "population_density": 0.185
+  },
+  "NG001020028000000000": {
+   "climate": 0.088,
+   "conflict": 0.0626,
+   "vaccination_coverage": 0.4332,
+   "epi_history": 0.3461,
+   "population_density": 0.07
+  },
+  "NG001020029000000000": {
+   "climate": 0.2178,
+   "conflict": 0.1313,
+   "vaccination_coverage": 0.129,
+   "epi_history": 0.3064,
+   "population_density": 0.2154
+  },
+  "NG001020030000000000": {
+   "climate": 0.3931,
+   "conflict": 0.1839,
+   "vaccination_coverage": 0.1621,
+   "epi_history": 0.0836,
+   "population_density": 0.1774
+  },
+  "NG001020031000000000": {
+   "climate": 0.281,
+   "conflict": 0.1923,
+   "vaccination_coverage": 0.3056,
+   "epi_history": 0.1475,
+   "population_density": 0.0737
+  },
+  "NG001020032000000000": {
+   "climate": 0.3004,
+   "conflict": 0.0528,
+   "vaccination_coverage": 0.1962,
+   "epi_history": 0.2176,
+   "population_density": 0.2329
+  },
+  "NG001020033000000000": {
+   "climate": 0.0501,
+   "conflict": 0.0866,
+   "vaccination_coverage": 0.2431,
+   "epi_history": 0.3262,
+   "population_density": 0.294
+  },
+  "NG001020034000000000": {
+   "climate": 0.2784,
+   "conflict": 0.0733,
+   "vaccination_coverage": 0.1589,
+   "epi_history": 0.2828,
+   "population_density": 0.2066
+  },
+  "NG001020035000000000": {
+   "climate": 0.2526,
+   "conflict": 0.1911,
+   "vaccination_coverage": 0.2752,
+   "epi_history": 0.0636,
+   "population_density": 0.2175
+  },
+  "NG001020036000000000": {
+   "climate": 0.0724,
+   "conflict": 0.3465,
+   "vaccination_coverage": 0.3754,
+   "epi_history": 0.0584,
+   "population_density": 0.1474
+  },
+  "NG001020037000000000": {
+   "climate": 0.1656,
+   "conflict": 0.2762,
+   "vaccination_coverage": 0.2875,
+   "epi_history": 0.0169,
+   "population_density": 0.2538
+  },
+  "NG001020038000000000": {
+   "climate": 0.1629,
+   "conflict": 0.191,
+   "vaccination_coverage": 0.0407,
+   "epi_history": 0.1981,
+   "population_density": 0.4072
+  },
+  "NG001020039000000000": {
+   "climate": 0.2642,
+   "conflict": 0.286,
+   "vaccination_coverage": 0.3931,
+   "epi_history": 0.0303,
+   "population_density": 0.0264
+  },
+  "NG001020040000000000": {
+   "climate": 0.2499,
+   "conflict": 0.1106,
+   "vaccination_coverage": 0.2024,
+   "epi_history": 0.2096,
+   "population_density": 0.2275
+  },
+  "NG001020041000000000": {
+   "climate": 0.2649,
+   "conflict": 0.3223,
+   "vaccination_coverage": 0.1299,
+   "epi_history": 0.2601,
+   "population_density": 0.0228
+  },
+  "NG001020042000000000": {
+   "climate": 0.0896,
+   "conflict": 0.3228,
+   "vaccination_coverage": 0.068,
+   "epi_history": 0.0618,
+   "population_density": 0.4578
+  },
+  "NG001020043000000000": {
+   "climate": 0.0455,
+   "conflict": 0.3016,
+   "vaccination_coverage": 0.1298,
+   "epi_history": 0.1295,
+   "population_density": 0.3936
+  },
+  "NG001020044000000000": {
+   "climate": 0.1354,
+   "conflict": 0.3498,
+   "vaccination_coverage": 0.3529,
+   "epi_history": 0.1351,
+   "population_density": 0.0269
+  }
+ }
+}
